@@ -163,9 +163,17 @@ function NewMode() {
 
   return (
     <>
-      <Typography variant="h4" fontWeight="bold" gutterBottom>
-        Welcome to Knecta
-      </Typography>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1 }}>
+        <Typography variant="h4" fontWeight="bold">
+          Welcome to
+        </Typography>
+        <Box
+          component="img"
+          src="/icons/ey-logo.png"
+          alt="EY"
+          sx={{ height: 40 }}
+        />
+      </Box>
       <Typography variant="body1" color="text.secondary">
         Connect your databases and start asking questions in natural language
       </Typography>

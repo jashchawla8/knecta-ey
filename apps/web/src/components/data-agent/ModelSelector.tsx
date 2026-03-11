@@ -15,6 +15,7 @@ const PROVIDER_DISPLAY_NAMES: Record<string, string> = {
   azure_openai: 'Azure OpenAI',
   snowflake_cortex: 'Snowflake Cortex',
   databricks: 'Databricks',
+  ey_incubator: 'EY Incubator',
 };
 
 export function ModelSelector({

@@ -26,6 +26,7 @@ const PROVIDER_DISPLAY_NAMES: Record<string, string> = {
   anthropic: 'Anthropic',
   azure_openai: 'Azure OpenAI',
   snowflake_cortex: 'Snowflake Cortex',
+  ey_incubator: 'EY Incubator',
 };
 
 export function DataAgentSettings({ settings, onSave, disabled }: DataAgentSettingsProps) {

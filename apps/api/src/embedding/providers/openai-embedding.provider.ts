@@ -6,10 +6,11 @@ export class OpenAIEmbeddingProvider implements EmbeddingProvider {
   private readonly dimensions = 1536;
   private readonly modelName = 'text-embedding-3-small';
 
-  constructor(apiKey: string) {
+  constructor(apiKey: string, configuration?: { baseURL?: string; defaultQuery?: Record<string, string>; defaultHeaders?: Record<string, string> }) {
     this.embeddings = new OpenAIEmbeddings({
       openAIApiKey: apiKey,
       modelName: this.modelName,
+      ...(configuration ? { configuration } : {}),
     });
   }
 

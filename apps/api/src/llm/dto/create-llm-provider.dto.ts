@@ -32,6 +32,12 @@ const databricksConfigSchema = z.object({
   endpoint: z.string().min(1, 'Serving endpoint name is required'),
 });
 
+const eyIncubatorConfigSchema = z.object({
+  apiKey: z.string().min(1, 'API key is required'),
+  baseUrl: z.string().url('Base URL must be a valid URL').optional(),
+  model: z.string().max(100).optional(),
+});
+
 // Export individual config schemas for reuse
 export {
   openaiConfigSchema,
@@ -39,6 +45,7 @@ export {
   azureOpenaiConfigSchema,
   snowflakeCortexConfigSchema,
   databricksConfigSchema,
+  eyIncubatorConfigSchema,
 };
 
 // Map type to its config schema (for runtime validation)
@@ -48,10 +55,11 @@ export const CONFIG_SCHEMAS: Record<string, z.ZodType> = {
   azure_openai: azureOpenaiConfigSchema,
   snowflake_cortex: snowflakeCortexConfigSchema,
   databricks: databricksConfigSchema,
+  ey_incubator: eyIncubatorConfigSchema,
 };
 
 export const createLlmProviderSchema = z.object({
-  type: z.enum(['openai', 'anthropic', 'azure_openai', 'snowflake_cortex', 'databricks']),
+  type: z.enum(['openai', 'anthropic', 'azure_openai', 'snowflake_cortex', 'databricks', 'ey_incubator']),
   name: z.string().min(1).max(100),
   enabled: z.boolean().default(true),
   isDefault: z.boolean().default(false),

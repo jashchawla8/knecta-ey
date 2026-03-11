@@ -49,12 +49,23 @@ export interface DatabricksProviderConfig {
   endpoint: string; // Serving endpoint name, also used as modelName
 }
 
+/**
+ * EY Incubator provider config — stored encrypted.
+ * Uses OpenAI-compatible API with custom base URL and api-key header.
+ */
+export interface EYIncubatorProviderConfig {
+  apiKey: string; // EY Incubator API key
+  baseUrl?: string; // Custom endpoint (default: https://eyq-incubator.america.fabric.ey.com/eyq/us/api/openai/deployments/gpt-5)
+  model?: string; // Model/deployment name (default: gpt-5)
+}
+
 export type ProviderConfig =
   | OpenAIProviderConfig
   | AnthropicProviderConfig
   | AzureOpenAIProviderConfig
   | SnowflakeCortexProviderConfig
-  | DatabricksProviderConfig;
+  | DatabricksProviderConfig
+  | EYIncubatorProviderConfig;
 
 /** Supported provider type identifiers */
 export const PROVIDER_TYPES = [
@@ -63,6 +74,7 @@ export const PROVIDER_TYPES = [
   'azure_openai',
   'snowflake_cortex',
   'databricks',
+  'ey_incubator',
 ] as const;
 
 export type ProviderType = (typeof PROVIDER_TYPES)[number];
@@ -74,6 +86,7 @@ export const SENSITIVE_FIELDS: Record<ProviderType, string[]> = {
   azure_openai: ['apiKey'],
   snowflake_cortex: ['pat'],
   databricks: ['token'],
+  ey_incubator: ['apiKey'],
 };
 
 /** Default model per provider type (used when no model is configured) */
@@ -83,6 +96,7 @@ export const DEFAULT_MODELS: Record<ProviderType, string> = {
   azure_openai: '', // Uses deployment name
   snowflake_cortex: 'claude-3-7-sonnet',
   databricks: '', // Uses endpoint name as model
+  ey_incubator: 'gpt-5', // EY Incubator default model
 };
 
 /** Display names for provider types */
@@ -92,6 +106,7 @@ export const PROVIDER_DISPLAY_NAMES: Record<ProviderType, string> = {
   azure_openai: 'Azure OpenAI',
   snowflake_cortex: 'Snowflake Cortex',
   databricks: 'Databricks',
+  ey_incubator: 'EY Incubator',
 };
 
 /**

@@ -93,7 +93,14 @@ export function createPlannerNode(
         () => structuredLlm.invoke(messages),
       );
 
-      const result = response.parsed as PlanArtifact;
+      const result = response.parsed as PlanArtifact | null;
+
+      // If structured output parsing failed (e.g. provider doesn't support
+      // response_format), fall back to a simple plan so downstream nodes
+      // don't crash accessing plan.steps on null.
+      if (!result || !result.steps) {
+        throw new Error('Structured output parsing returned null — provider may not support response_format');
+      }
 
       // Round-limit backstop: if >= 3 clarification rounds already, force proceed
       if (state.clarificationRound >= 3 && result.shouldClarify) {

@@ -1,7 +1,6 @@
 import {
   AppBar as MuiAppBar,
   Toolbar,
-  Typography,
   Box,
   IconButton,
   useTheme,
@@ -46,17 +45,16 @@ export function AppBar({ onMenuClick }: AppBarProps) {
         </IconButton>
 
         {/* Logo/Title */}
-        <Typography
-          variant="h6"
-          component="div"
+        <Box
+          component="img"
+          src="/icons/ey-logo.png"
+          alt="EY"
           sx={{
+            height: 32,
             cursor: 'pointer',
-            fontWeight: 600,
           }}
           onClick={() => navigate('/')}
-        >
-          Knecta
-        </Typography>
+        />
 
         {/* Spacer */}
         <Box sx={{ flexGrow: 1 }} />

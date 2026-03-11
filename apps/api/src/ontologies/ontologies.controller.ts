@@ -91,6 +91,17 @@ export class OntologiesController {
     return this.service.getGraph(id);
   }
 
+  @Post(':id/backfill-embeddings')
+  @Auth({ permissions: [PERMISSIONS.ONTOLOGIES_WRITE] })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Backfill vector embeddings for an existing ontology' })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiResponse({ status: 204, description: 'Embeddings backfilled' })
+  @ApiResponse({ status: 404, description: 'Ontology not found' })
+  async backfillEmbeddings(@Param('id', ParseUUIDPipe) id: string) {
+    await this.service.backfillEmbeddings(id);
+  }
+
   @Get(':id/rdf')
   @Auth({ permissions: [PERMISSIONS.ONTOLOGIES_READ] })
   @ApiOperation({ summary: 'Export ontology as RDF Turtle' })

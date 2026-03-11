@@ -352,9 +352,20 @@ export default function SharedChatPage() {
           flexShrink: 0,
         }}
       >
-        <Typography variant="caption" color="text.secondary">
-          Shared from Knecta Data Agent
-        </Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
+          <Typography variant="caption" color="text.secondary">
+            Shared from
+          </Typography>
+          <Box
+            component="img"
+            src="/icons/ey-logo.png"
+            alt="EY"
+            sx={{ height: 16 }}
+          />
+          <Typography variant="caption" color="text.secondary">
+            Data Agent
+          </Typography>
+        </Box>
       </Paper>
     </Box>
   );

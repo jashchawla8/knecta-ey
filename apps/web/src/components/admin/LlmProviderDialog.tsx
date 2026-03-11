@@ -198,6 +198,37 @@ const PROVIDER_CONFIGS: Record<LLMProviderType, ProviderConfig> = {
     ],
     defaultModel: '',
   },
+  ey_incubator: {
+    displayName: 'EY Incubator',
+    defaultName: 'EY Incubator',
+    fields: [
+      {
+        key: 'apiKey',
+        label: 'API Key',
+        type: 'password',
+        required: true,
+        placeholder: 'Your EY Incubator API key',
+        helperText: 'EY Incubator API key (same value used in api-key header)',
+      },
+      {
+        key: 'baseUrl',
+        label: 'Base URL',
+        type: 'url',
+        required: false,
+        placeholder: 'https://eyq-incubator.america.fabric.ey.com/eyq/us/api/openai/deployments/gpt-5',
+        helperText: 'Leave blank for default EY Incubator endpoint',
+      },
+      {
+        key: 'model',
+        label: 'Model / Deployment',
+        type: 'text',
+        required: false,
+        placeholder: 'gpt-5',
+        helperText: 'Leave blank for default (gpt-5)',
+      },
+    ],
+    defaultModel: 'gpt-5',
+  },
 };
 
 const PROVIDER_TYPE_OPTIONS: Array<{ value: LLMProviderType; label: string }> = [
@@ -206,6 +237,7 @@ const PROVIDER_TYPE_OPTIONS: Array<{ value: LLMProviderType; label: string }> = 
   { value: 'azure_openai', label: 'Azure OpenAI' },
   { value: 'snowflake_cortex', label: 'Snowflake Cortex' },
   { value: 'databricks', label: 'Databricks' },
+  { value: 'ey_incubator', label: 'EY Incubator' },
 ];
 
 export function LlmProviderDialog({

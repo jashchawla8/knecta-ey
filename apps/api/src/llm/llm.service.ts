@@ -9,6 +9,7 @@ import {
   DEFAULT_MODELS,
   ProviderType,
   DatabricksProviderConfig,
+  EYIncubatorProviderConfig,
 } from './types/provider-config.types';
 
 export interface LLMProviderInfo {
@@ -329,6 +330,38 @@ export class LlmService {
         });
       }
 
+      case 'ey_incubator': {
+        const {
+          apiKey,
+          baseUrl: configBaseUrl,
+          model: defaultModel,
+        } = dbConfig as EYIncubatorProviderConfig;
+        if (!apiKey) {
+          throw new BadRequestException(
+            'EY Incubator API key not configured',
+          );
+        }
+        const model =
+          runtimeConfig?.model ||
+          defaultModel ||
+          DEFAULT_MODELS.ey_incubator;
+        const temperature = runtimeConfig?.temperature ?? 0;
+        const baseUrl =
+          configBaseUrl ||
+          `https://eyq-incubator.america.fabric.ey.com/eyq/us/api/openai/deployments/${model}`;
+
+        return new ChatOpenAI({
+          openAIApiKey: apiKey,
+          modelName: model,
+          maxRetries,
+          temperature,
+          configuration: {
+            baseURL: baseUrl,
+            defaultHeaders: { 'api-key': apiKey },
+          },
+        });
+      }
+
       default:
         throw new BadRequestException(
           `Unsupported LLM provider: ${resolvedType}`,
@@ -450,6 +483,36 @@ export class LlmService {
         });
       }
 
+      case 'ey_incubator': {
+        const apiKey = this.configService.get<string>(
+          'llm.eyIncubator.apiKey',
+        );
+        if (!apiKey) {
+          throw new BadRequestException(
+            'EY Incubator API key not configured',
+          );
+        }
+        const model =
+          config?.model ||
+          this.configService.get<string>('llm.eyIncubator.model') ||
+          'gpt-5';
+        const temperature = config?.temperature ?? 0;
+        const baseUrl =
+          this.configService.get<string>('llm.eyIncubator.baseUrl') ||
+          `https://eyq-incubator.america.fabric.ey.com/eyq/us/api/openai/deployments/${model}`;
+
+        return new ChatOpenAI({
+          openAIApiKey: apiKey,
+          modelName: model,
+          maxRetries,
+          temperature,
+          configuration: {
+            baseURL: baseUrl,
+            defaultHeaders: { 'api-key': apiKey },
+          },
+        });
+      }
+
       default:
         throw new BadRequestException(
           `Unsupported LLM provider: ${provider}`,
@@ -504,6 +567,19 @@ export class LlmService {
         enabled: true,
         model: azureDeployment,
         isDefault: defaultProvider === 'azure',
+      });
+    }
+
+    const eyIncubatorKey = this.configService.get<string>(
+      'llm.eyIncubator.apiKey',
+    );
+    if (eyIncubatorKey) {
+      providers.push({
+        name: 'ey_incubator',
+        enabled: true,
+        model:
+          this.configService.get<string>('llm.eyIncubator.model') || 'gpt-5',
+        isDefault: defaultProvider === 'ey_incubator',
       });
     }
 

@@ -327,4 +327,17 @@ export class OntologiesService {
       },
     });
   }
+
+  /**
+   * Backfill embeddings for an existing ontology.
+   */
+  async backfillEmbeddings(id: string): Promise<void> {
+    const ontology = await this.prisma.ontology.findUnique({ where: { id } });
+    if (!ontology) throw new NotFoundException('Ontology not found');
+    if (ontology.status !== 'ready') {
+      throw new BadRequestException('Ontology must be in ready status');
+    }
+    await this.neoOntologyService.backfillEmbeddings(id);
+    this.logger.log(`Embeddings backfilled for ontology ${id}`);
+  }
 }

@@ -116,11 +116,16 @@ export default () => {
       deployment: process.env.AZURE_OPENAI_DEPLOYMENT,
       apiVersion: process.env.AZURE_OPENAI_API_VERSION || '2024-02-01',
     },
+    eyIncubator: {
+      apiKey: process.env.EY_INCUBATOR_API_KEY,
+      baseUrl: process.env.EY_INCUBATOR_BASE_URL || 'https://eyq-incubator.america.fabric.ey.com/eyq/us/api/openai/deployments/gpt-5',
+      model: process.env.EY_INCUBATOR_MODEL || 'gpt-5',
+    },
   },
 
   // Embedding Providers (for vector search)
   embedding: {
-    defaultProvider: process.env.EMBEDDING_DEFAULT_PROVIDER || 'openai',
+    defaultProvider: process.env.EMBEDDING_DEFAULT_PROVIDER || undefined,
   },
 
   // Sandbox
