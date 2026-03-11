@@ -23,6 +23,7 @@ import { Auth } from '../auth/decorators/auth.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { PERMISSIONS } from '../common/constants/roles.constants';
 import { CreateOntologyDto } from './dto/create-ontology.dto';
+import { ImportExternalOntologyDto } from './dto/import-external-ontology.dto';
 import { OntologyQueryDto } from './dto/ontology-query.dto';
 
 @ApiTags('Ontologies')
@@ -65,6 +66,19 @@ export class OntologiesController {
     @CurrentUser('id') userId: string,
   ) {
     return this.service.create(dto, userId);
+  }
+
+  @Post('import-external')
+  @Auth({ permissions: [PERMISSIONS.ONTOLOGIES_WRITE] })
+  @ApiOperation({ summary: 'Import ontology from an external Neo4j graph with OSI semantic YAMLs' })
+  @ApiResponse({ status: 201, description: 'Ontology imported successfully' })
+  @ApiResponse({ status: 400, description: 'Invalid request or no valid datasets found' })
+  @ApiResponse({ status: 404, description: 'Data connection not found' })
+  async importExternal(
+    @Body() dto: ImportExternalOntologyDto,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.service.importFromExternalGraph(dto, userId);
   }
 
   @Delete(':id')

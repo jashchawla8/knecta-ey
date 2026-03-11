@@ -7,7 +7,9 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NeoOntologyService } from './neo-ontology.service';
+import { ExternalOntologyService } from './external-ontology.service';
 import { CreateOntologyDto } from './dto/create-ontology.dto';
+import { ImportExternalOntologyDto } from './dto/import-external-ontology.dto';
 import { OntologyQueryDto } from './dto/ontology-query.dto';
 import { exportGraphToTurtle } from './utils/rdf-exporter.util';
 
@@ -18,6 +20,7 @@ export class OntologiesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly neoOntologyService: NeoOntologyService,
+    private readonly externalOntologyService: ExternalOntologyService,
   ) {}
 
   /**
@@ -206,6 +209,147 @@ export class OntologiesService {
     );
 
     return this.mapOntology(ontology);
+  }
+
+  /**
+   * Import ontology from an external Neo4j graph that contains OSI semantic YAMLs.
+   * Creates both a SemanticModel and an Ontology in one operation.
+   */
+  async importFromExternalGraph(dto: ImportExternalOntologyDto, userId: string) {
+    // 1. Validate the DataConnection exists
+    const connection = await this.prisma.dataConnection.findUnique({
+      where: { id: dto.connectionId },
+    });
+
+    if (!connection) {
+      throw new NotFoundException(
+        `Data connection with ID ${dto.connectionId} not found`,
+      );
+    }
+
+    // 2. Read and translate from external Neo4j
+    this.logger.log(`Reading external Neo4j graph at ${dto.neo4jUri}...`);
+    const { model, stats } =
+      await this.externalOntologyService.readAndTranslate(
+        dto.neo4jUri,
+        dto.neo4jUser,
+        dto.neo4jPassword,
+        dto.neo4jDatabase,
+      );
+
+    if (stats.datasetsExtracted === 0) {
+      throw new BadRequestException(
+        'No datasets with valid semantic YAML found in the external graph',
+      );
+    }
+
+    this.logger.log(
+      `Extracted ${stats.datasetsExtracted} datasets, ` +
+        `${stats.relationshipsTranslated} relationships from external graph`,
+    );
+
+    // 3. Count total fields across all datasets
+    const totalFields = model.semantic_model[0].datasets.reduce(
+      (sum, ds) => sum + (ds.fields?.length || 0),
+      0,
+    );
+
+    // 4. Create SemanticModel row in Postgres
+    const semanticModel = await this.prisma.semanticModel.create({
+      data: {
+        name: dto.name,
+        description:
+          dto.description || `Imported from external Neo4j: ${dto.neo4jUri}`,
+        connectionId: dto.connectionId,
+        databaseName: connection.databaseName || '',
+        status: 'ready',
+        model: model as any,
+        tableCount: stats.datasetsExtracted,
+        fieldCount: totalFields,
+        relationshipCount: stats.relationshipsTranslated,
+        createdByUserId: userId,
+      },
+    });
+
+    // 5. Create Ontology row with status 'creating'
+    let ontology = await this.prisma.ontology.create({
+      data: {
+        name: dto.name,
+        description: dto.description,
+        semanticModelId: semanticModel.id,
+        createdByUserId: userId,
+        status: 'creating',
+      },
+      include: {
+        semanticModel: {
+          select: { name: true, status: true },
+        },
+      },
+    });
+
+    try {
+      // 6. Create graph in internal Neo4j (+ embeddings)
+      const { nodeCount, relationshipCount } =
+        await this.neoOntologyService.createGraph(ontology.id, model);
+
+      // 7. Update Ontology to 'ready'
+      ontology = await this.prisma.ontology.update({
+        where: { id: ontology.id },
+        data: {
+          status: 'ready',
+          nodeCount,
+          relationshipCount,
+        },
+        include: {
+          semanticModel: {
+            select: { name: true, status: true },
+          },
+        },
+      });
+
+      this.logger.log(
+        `Ontology "${ontology.name}" imported successfully by user ${userId}`,
+      );
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error';
+
+      ontology = await this.prisma.ontology.update({
+        where: { id: ontology.id },
+        data: {
+          status: 'failed',
+          errorMessage,
+        },
+        include: {
+          semanticModel: {
+            select: { name: true, status: true },
+          },
+        },
+      });
+
+      this.logger.error(
+        `Failed to create ontology graph for ${ontology.name}`,
+        error,
+      );
+    }
+
+    // Audit event
+    await this.createAuditEvent(
+      userId,
+      'ontology.imported',
+      'ontology',
+      ontology.id,
+      {
+        name: ontology.name,
+        source: dto.neo4jUri,
+        stats,
+      },
+    );
+
+    return {
+      ...this.mapOntology(ontology),
+      importStats: stats,
+    };
   }
 
   /**
