@@ -5,6 +5,8 @@ import type {
   OSISemanticModel,
   OSIDataset,
   OSIRelationship,
+  OSIField,
+  OSIDialect,
 } from '../semantic-models/agent/osi/types';
 
 /**
@@ -64,7 +66,9 @@ export class ExternalOntologyService {
         // ── 2. Read entities with semantic_yaml ─────────────────────
         const entityResult = await session.run(`
           MATCH (n)
-          WHERE n.semantic_yaml IS NOT NULL AND NOT n:Attribute
+          WHERE n.semantic_yaml IS NOT NULL
+                AND NOT n:Attribute
+                AND trim(n.semantic_yaml) <> ''
           RETURN n.name AS name,
                  n.semantic_yaml AS semanticYaml,
                  labels(n) AS labels
@@ -74,10 +78,11 @@ export class ExternalOntologyService {
           `Found ${entityResult.records.length} entities with semantic_yaml`,
         );
 
-        // ── 3. Read relationships with semantic_yaml ────────────────
+        // ── 3. Read relationships with non-empty semantic_yaml ────
         const relResult = await session.run(`
           MATCH (a)-[r]->(b)
           WHERE r.semantic_yaml IS NOT NULL
+                AND trim(toString(r.semantic_yaml)) <> ''
           RETURN a.name AS fromEntity,
                  b.name AS toEntity,
                  type(r) AS relType,
@@ -94,9 +99,13 @@ export class ExternalOntologyService {
 
         for (const record of entityResult.records) {
           const name = record.get('name') as string;
-          const yamlStr = record.get('semanticYaml') as string;
+          let yamlStr = record.get('semanticYaml') as string;
 
           try {
+            // Strip surrounding double-quotes if present (some ETL tools
+            // store YAML wrapped in quotes as a Neo4j string property)
+            yamlStr = this.stripWrappingQuotes(yamlStr);
+
             const parsed = yaml.load(yamlStr);
             const extracted = this.extractDatasets(parsed, name);
 
@@ -125,9 +134,10 @@ export class ExternalOntologyService {
           const fromEntity = record.get('fromEntity') as string;
           const toEntity = record.get('toEntity') as string;
           const relType = record.get('relType') as string;
-          const yamlStr = record.get('semanticYaml') as string;
+          let yamlStr = record.get('semanticYaml') as string;
 
           try {
+            yamlStr = this.stripWrappingQuotes(yamlStr);
             const parsed = yaml.load(yamlStr);
             const translated = this.translateRelationships(
               parsed,
@@ -146,13 +156,38 @@ export class ExternalOntologyService {
           }
         }
 
-        // ── 6. Assemble final OSISemanticModel ──────────────────────
+        // ── 6. Completeness check — keep only relationships whose
+        //       both sides reference an imported dataset ─────────────
+        const datasetNames = new Set(datasets.map((d) => d.name));
+        const validRelationships: OSIRelationship[] = [];
+        const orphanedRelationships: string[] = [];
+
+        for (const rel of relationships) {
+          const fromOk = datasetNames.has(rel.from);
+          const toOk = datasetNames.has(rel.to);
+
+          if (fromOk && toOk) {
+            validRelationships.push(rel);
+          } else {
+            const missing: string[] = [];
+            if (!fromOk) missing.push(`from="${rel.from}"`);
+            if (!toOk) missing.push(`to="${rel.to}"`);
+            const tag = `${rel.from}->${rel.to} (${rel.name})`;
+            this.logger.warn(
+              `Relationship "${tag}": orphaned — ` +
+                `${missing.join(' and ')} not in imported datasets`,
+            );
+            orphanedRelationships.push(tag);
+          }
+        }
+
+        // ── 7. Assemble final OSISemanticModel ──────────────────────
         const model: OSISemanticModel = {
           semantic_model: [
             {
               name: 'Imported External Ontology',
               datasets,
-              relationships,
+              relationships: validRelationships,
             },
           ],
         };
@@ -161,16 +196,20 @@ export class ExternalOntologyService {
           entitiesFound: entityResult.records.length,
           datasetsExtracted: datasets.length,
           relationshipsFound: relResult.records.length,
-          relationshipsTranslated: relationships.length,
+          relationshipsTranslated: validRelationships.length,
           skippedEntities,
-          skippedRelationships,
+          skippedRelationships: [
+            ...skippedRelationships,
+            ...orphanedRelationships,
+          ],
         };
 
         this.logger.log(
           `Translation complete: ${stats.datasetsExtracted} datasets, ` +
             `${stats.relationshipsTranslated} relationships ` +
             `(skipped ${stats.skippedEntities.length} entities, ` +
-            `${stats.skippedRelationships.length} relationships)`,
+            `${skippedRelationships.length} unparseable relationships, ` +
+            `${orphanedRelationships.length} orphaned relationships)`,
         );
 
         return { model, stats };
@@ -230,9 +269,18 @@ export class ExternalOntologyService {
       return parsed.datasets;
     }
 
-    // Format 3: bare dataset object
+    // Format 3: bare dataset object (standard OSI)
     if (parsed.name && (parsed.fields || parsed.source)) {
       return [parsed as OSIDataset];
+    }
+
+    // Format 4: tables-based YAML with dimensions/facts/time_dimensions
+    // (e.g. UDO external ontology)
+    //   { name, tables: [{ name, base_table, dimensions, facts, time_dimensions }] }
+    if (parsed.name && parsed.tables && Array.isArray(parsed.tables)) {
+      return parsed.tables.map((table: any) =>
+        this.translateTableToDataset(table, parsed.name),
+      );
     }
 
     this.logger.warn(
@@ -297,6 +345,119 @@ export class ExternalOntologyService {
 
     // Fallback: relationship YAML exists but has no `relationships` array
     return [this.fallbackRelationship(fromEntity, toEntity, relType, parsed.name)];
+  }
+
+  /**
+   * Strip surrounding double-quotes from a YAML string.
+   * Some ETL tools store YAML values wrapped in quotes as Neo4j string
+   * properties, which prevents `js-yaml` from parsing them as objects.
+   */
+  private stripWrappingQuotes(yamlStr: string): string {
+    if (
+      yamlStr.length >= 2 &&
+      yamlStr.startsWith('"') &&
+      yamlStr.endsWith('"')
+    ) {
+      return yamlStr.slice(1, -1);
+    }
+    return yamlStr;
+  }
+
+  /**
+   * Translate a tables-based entry (Format 4) into an OSIDataset.
+   *
+   * External format:
+   * ```yaml
+   * name: EC_EQUIPMENT_STATUS
+   * base_table:
+   *   database: TRUSTED_DB
+   *   schema: PRODUCTION_VOLUME
+   *   table: EC_EQUIPMENT_STATUS
+   * dimensions:
+   *   - name: Equipment Code
+   *     expr: OBJECT_ID
+   *     data_type: TEXT
+   *     is_primary_key: true
+   * facts:
+   *   - name: Planned Downtime Hours
+   *     expr: PLANNED_INT_DT_HRS
+   *     data_type: NUMBER
+   * time_dimensions:
+   *   - name: PROD DATE
+   *     expr: PROD_DATE
+   *     data_type: DATE
+   * ```
+   */
+  private translateTableToDataset(
+    table: any,
+    entityName: string,
+  ): OSIDataset {
+    const bt = table.base_table || {};
+    const source = [bt.database, bt.schema, bt.table]
+      .filter(Boolean)
+      .join('.');
+
+    // Collect primary key columns
+    const primaryKey: string[] = [];
+
+    // Translate dimensions, facts, time_dimensions → OSIField[]
+    const fields: OSIField[] = [];
+
+    for (const dim of table.dimensions || []) {
+      fields.push(this.translateFieldEntry(dim, false));
+      if (dim.is_primary_key) primaryKey.push(dim.expr);
+    }
+
+    for (const fact of table.facts || []) {
+      fields.push(this.translateFieldEntry(fact, false));
+      if (fact.is_primary_key) primaryKey.push(fact.expr);
+    }
+
+    for (const td of table.time_dimensions || []) {
+      fields.push(this.translateFieldEntry(td, true));
+      if (td.is_primary_key) primaryKey.push(td.expr);
+    }
+
+    // Translate unique_keys
+    const uniqueKeys: string[][] = (table.unique_keys || []).map(
+      (uk: any) => uk.columns || [],
+    );
+
+    const dataset: OSIDataset = {
+      name: table.name || entityName,
+      source: source || table.name || entityName,
+      description: table.description,
+      fields,
+      ...(primaryKey.length > 0 ? { primary_key: primaryKey } : {}),
+      ...(uniqueKeys.length > 0 ? { unique_keys: uniqueKeys } : {}),
+    };
+
+    return dataset;
+  }
+
+  /**
+   * Translate a single dimension/fact/time_dimension entry into an OSIField.
+   */
+  private translateFieldEntry(entry: any, isTime: boolean): OSIField {
+    const field: OSIField = {
+      name: entry.expr || entry.name, // Use the SQL expression as field name
+      label: entry.name,
+      description: entry.description,
+      expression: {
+        dialects: [
+          {
+            dialect: 'ANSI_SQL' as OSIDialect,
+            expression: entry.expr || entry.name,
+          },
+        ],
+      },
+    };
+
+    if (isTime) {
+      field.dimension = { is_time: true };
+    }
+
+    return field;
   }
 
   /**
