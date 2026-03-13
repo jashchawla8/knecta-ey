@@ -6,8 +6,10 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { DiscoveryService } from '../discovery/discovery.service';
 import { NeoOntologyService } from './neo-ontology.service';
 import { ExternalOntologyService } from './external-ontology.service';
+import type { TableValidationResult } from './external-ontology.service';
 import { CreateOntologyDto } from './dto/create-ontology.dto';
 import { ImportExternalOntologyDto } from './dto/import-external-ontology.dto';
 import { OntologyQueryDto } from './dto/ontology-query.dto';
@@ -21,6 +23,7 @@ export class OntologiesService {
     private readonly prisma: PrismaService,
     private readonly neoOntologyService: NeoOntologyService,
     private readonly externalOntologyService: ExternalOntologyService,
+    private readonly discoveryService: DiscoveryService,
   ) {}
 
   /**
@@ -248,6 +251,32 @@ export class OntologiesService {
         `${stats.relationshipsTranslated} relationships from external graph`,
     );
 
+    // 2b. Validate that referenced tables exist in the target DataConnection
+    const tableValidation = await this.validateTargetTables(
+      dto.connectionId,
+      connection,
+      model.semantic_model[0].datasets,
+      dto.targetDatabase,
+      dto.targetSchema,
+    );
+    stats.tableValidation = tableValidation;
+
+    if (!tableValidation.skipped) {
+      this.logger.log(
+        `Table validation: ${tableValidation.found.length} found, ` +
+          `${tableValidation.missing.length} missing in target DB`,
+      );
+      if (tableValidation.missing.length > 0) {
+        this.logger.warn(
+          `Tables not found in target database: ${tableValidation.missing.join(', ')}`,
+        );
+      }
+    } else {
+      this.logger.warn(
+        `Table validation skipped: ${tableValidation.error || 'unknown reason'}`,
+      );
+    }
+
     // 3. Count total fields across all datasets
     const totalFields = model.semantic_model[0].datasets.reduce(
       (sum, ds) => sum + (ds.fields?.length || 0),
@@ -350,6 +379,154 @@ export class OntologiesService {
       ...this.mapOntology(ontology),
       importStats: stats,
     };
+  }
+
+  // ====================================================================
+  // Target-table validation
+  // ====================================================================
+
+  /**
+   * Validate that the tables referenced in the imported datasets actually
+   * exist in the target DataConnection.
+   *
+   * This is an **advisory** check — it never blocks the import.  The result
+   * is returned in the response so the caller (or UI) can decide what to do.
+   *
+   * Each dataset's `source` field is parsed as `database.schema.table`,
+   * `schema.table`, or `table`.  Missing parts are filled with defaults
+   * derived from the connection and optional overrides in the DTO.
+   */
+  private async validateTargetTables(
+    connectionId: string,
+    connection: { databaseName: string | null; dbType: string },
+    datasets: Array<{ source?: string; name: string }>,
+    targetDatabaseOverride?: string,
+    targetSchemaOverride?: string,
+  ): Promise<TableValidationResult> {
+    try {
+      const defaultDb =
+        targetDatabaseOverride || connection.databaseName || '';
+      const defaultSchema =
+        targetSchemaOverride || this.getDefaultSchema(connection.dbType);
+
+      // Parse every dataset's `source` into { database, schema, table }
+      const refs: Array<{
+        source: string;
+        database: string;
+        schema: string;
+        table: string;
+      }> = [];
+
+      for (const ds of datasets) {
+        if (!ds.source) continue;
+        const parts = ds.source.split('.');
+
+        if (parts.length >= 3) {
+          refs.push({
+            source: ds.source,
+            database: targetDatabaseOverride || parts[0],
+            schema: targetSchemaOverride || parts[1],
+            table: parts.slice(2).join('.'),
+          });
+        } else if (parts.length === 2) {
+          refs.push({
+            source: ds.source,
+            database: defaultDb,
+            schema: targetSchemaOverride || parts[0],
+            table: parts[1],
+          });
+        } else {
+          refs.push({
+            source: ds.source,
+            database: defaultDb,
+            schema: defaultSchema,
+            table: parts[0],
+          });
+        }
+      }
+
+      if (refs.length === 0) {
+        return {
+          found: [],
+          missing: [],
+          skipped: true,
+          error: 'No source references found in datasets',
+        };
+      }
+
+      // Group by (database, schema) to minimise listTables calls
+      const groups = new Map<
+        string,
+        { database: string; schema: string; refs: typeof refs }
+      >();
+
+      for (const ref of refs) {
+        const key = `${ref.database}||${ref.schema}`;
+        if (!groups.has(key)) {
+          groups.set(key, {
+            database: ref.database,
+            schema: ref.schema,
+            refs: [],
+          });
+        }
+        groups.get(key)!.refs.push(ref);
+      }
+
+      const found: string[] = [];
+      const missing: string[] = [];
+
+      for (const [, group] of groups) {
+        try {
+          const result = await this.discoveryService.listTables(
+            connectionId,
+            group.database,
+            group.schema,
+          );
+
+          const actualNames = new Set(
+            result.data.map((t: { name: string }) => t.name.toUpperCase()),
+          );
+
+          for (const ref of group.refs) {
+            if (actualNames.has(ref.table.toUpperCase())) {
+              found.push(ref.source);
+            } else {
+              missing.push(ref.source);
+            }
+          }
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'Unknown error';
+          this.logger.warn(
+            `Could not list tables for ${group.database}.${group.schema}: ${msg}`,
+          );
+          // If discovery fails for a group, all its tables are "missing"
+          for (const ref of group.refs) {
+            missing.push(ref.source);
+          }
+        }
+      }
+
+      return { found, missing, skipped: false };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unknown error';
+      this.logger.warn(`Table validation failed: ${msg}`);
+      return { found: [], missing: [], skipped: true, error: msg };
+    }
+  }
+
+  /**
+   * Return the conventional default schema name for a given database type.
+   */
+  private getDefaultSchema(dbType: string): string {
+    switch (dbType) {
+      case 'snowflake':
+        return 'PUBLIC';
+      case 'mysql':
+      case 'databricks':
+        return 'default';
+      default:
+        return 'public';
+    }
   }
 
   /**

@@ -22,6 +22,12 @@ export const importExternalOntologySchema = z.object({
 
   /** Optional Neo4j database name (defaults to 'neo4j') */
   neo4jDatabase: z.string().max(255).optional(),
+
+  /** Database name on the target DataConnection to validate tables against (defaults to connection's databaseName) */
+  targetDatabase: z.string().max(255).optional(),
+
+  /** Schema name on the target DataConnection to validate tables against (defaults to 'public' / 'PUBLIC') */
+  targetSchema: z.string().max(255).optional(),
 });
 
 export class ImportExternalOntologyDto extends createZodDto(importExternalOntologySchema) {}

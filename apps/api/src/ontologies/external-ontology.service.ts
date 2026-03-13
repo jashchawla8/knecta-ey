@@ -10,6 +10,20 @@ import type {
 } from '../semantic-models/agent/osi/types';
 
 /**
+ * Result of validating that dataset source tables exist in the target DataConnection.
+ */
+export interface TableValidationResult {
+  /** Table sources (from dataset `source` field) that were found in the target database */
+  found: string[];
+  /** Table sources referenced in the YAML but not found in the target database */
+  missing: string[];
+  /** Whether validation was skipped (e.g. driver doesn't support discovery) */
+  skipped: boolean;
+  /** Error message if validation could not run */
+  error?: string;
+}
+
+/**
  * Stats returned after reading and translating an external Neo4j graph.
  */
 export interface ExternalGraphStats {
@@ -19,6 +33,8 @@ export interface ExternalGraphStats {
   relationshipsTranslated: number;
   skippedEntities: string[];
   skippedRelationships: string[];
+  /** Advisory check — do the referenced tables actually exist in the target DB? */
+  tableValidation?: TableValidationResult;
 }
 
 /**
