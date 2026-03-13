@@ -335,24 +335,44 @@ export class ExternalOntologyService {
       return [this.fallbackRelationship(fromEntity, toEntity, relType)];
     }
 
-    const rels = parsed.relationships;
+    // Locate the `relationships` array — it may live at the top level
+    // (old format) or nested inside a `semantic_model` wrapper (new format).
+    let rels: any[] | undefined = parsed.relationships;
+
+    if (!Array.isArray(rels) && parsed.semantic_model && Array.isArray(parsed.semantic_model)) {
+      for (const definition of parsed.semantic_model) {
+        if (Array.isArray(definition.relationships) && definition.relationships.length > 0) {
+          rels = definition.relationships;
+          break;
+        }
+      }
+    }
 
     if (Array.isArray(rels) && rels.length > 0) {
       return rels.map((rel: any) => {
-        const joinConditions = rel.join_conditions || [];
+        // New OSI format: from_columns / to_columns directly on the
+        // relationship object.
+        let fromColumns: string[] = [];
+        let toColumns: string[] = [];
 
-        const fromColumns = joinConditions
-          .map((jc: any) => jc.left_column)
-          .filter(Boolean);
-
-        const toColumns = joinConditions
-          .map((jc: any) => jc.right_column)
-          .filter(Boolean);
+        if (Array.isArray(rel.from_columns) && rel.from_columns.length > 0) {
+          fromColumns = rel.from_columns;
+          toColumns = rel.to_columns || [];
+        } else {
+          // Old format: join_conditions with left_column / right_column
+          const joinConditions = rel.join_conditions || [];
+          fromColumns = joinConditions
+            .map((jc: any) => jc.left_column)
+            .filter(Boolean);
+          toColumns = joinConditions
+            .map((jc: any) => jc.right_column)
+            .filter(Boolean);
+        }
 
         return {
           name: rel.name || `${fromEntity}_to_${toEntity}`,
-          from: rel.left_entity || fromEntity,
-          to: rel.right_entity || toEntity,
+          from: rel.from || rel.left_entity || fromEntity,
+          to: rel.to || rel.right_entity || toEntity,
           from_columns: fromColumns,
           to_columns: toColumns,
         } as OSIRelationship;
