@@ -277,6 +277,20 @@ export class OntologiesService {
       );
     }
 
+    // 2c. Normalise dataset `source` fields to match the target DB's
+    //     identifier-casing convention.  PostgreSQL folds to lower-case,
+    //     Snowflake folds to UPPER-CASE, others left as-is.
+    this.normaliseSourceCasing(
+      model.semantic_model[0].datasets,
+      connection.dbType,
+    );
+    if (model.semantic_model[0].relationships) {
+      this.normaliseRelationshipCasing(
+        model.semantic_model[0].relationships,
+        connection.dbType,
+      );
+    }
+
     // 3. Count total fields across all datasets
     const totalFields = model.semantic_model[0].datasets.reduce(
       (sum, ds) => sum + (ds.fields?.length || 0),
@@ -526,6 +540,107 @@ export class OntologiesService {
         return 'default';
       default:
         return 'public';
+    }
+  }
+
+  /**
+   * Normalise all SQL identifiers inside the semantic model to match
+   * the target database's default identifier casing.
+   *
+   * PostgreSQL folds unquoted identifiers to **lowercase**.
+   * Snowflake folds them to **UPPERCASE**.
+   * Other engines are left as-is (case-insensitive or mixed).
+   *
+   * This avoids the common problem where the external ontology stores
+   * uppercase identifiers like `FIELD_IDENTIFIER`, the LLM generates
+   * double-quoted SQL (`"FIELD_IDENTIFIER"`), and PostgreSQL fails
+   * because the actual column is lowercase.
+   *
+   * Mutates: dataset.source, field expressions, primary_key, unique_keys,
+   *          and relationship from_columns / to_columns.
+   */
+  private normaliseSourceCasing(
+    datasets: Array<{
+      source?: string;
+      name?: string;
+      primary_key?: string[];
+      unique_keys?: string[][];
+      fields?: Array<{
+        name?: string;
+        expression?: { dialects?: Array<{ expression?: string }> };
+      }>;
+    }>,
+    dbType: string,
+  ): void {
+    const transform: ((s: string) => string) | null =
+      dbType === 'postgresql' || dbType === 'mysql'
+        ? (s) => s.toLowerCase()
+        : dbType === 'snowflake'
+          ? (s) => s.toUpperCase()
+          : null;
+
+    if (!transform) return;
+
+    for (const ds of datasets) {
+      // source (table reference)
+      if (ds.source) ds.source = transform(ds.source);
+
+      // primary_key columns
+      if (ds.primary_key) {
+        ds.primary_key = ds.primary_key.map(transform);
+      }
+
+      // unique_keys column groups
+      if (ds.unique_keys) {
+        ds.unique_keys = ds.unique_keys.map((group) => group.map(transform));
+      }
+
+      // field SQL expressions
+      if (ds.fields) {
+        for (const field of ds.fields) {
+          if (field.expression?.dialects) {
+            for (const dialect of field.expression.dialects) {
+              if (dialect.expression) {
+                dialect.expression = transform(dialect.expression);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    this.logger.log(
+      `Normalised ${datasets.length} dataset identifiers to ` +
+        `${dbType === 'snowflake' ? 'UPPER' : 'lower'}case for ${dbType}`,
+    );
+  }
+
+  /**
+   * Normalise relationship column references to match the target DB casing.
+   */
+  private normaliseRelationshipCasing(
+    relationships: Array<{
+      from_columns?: string[];
+      to_columns?: string[];
+    }>,
+    dbType: string,
+  ): void {
+    const transform: ((s: string) => string) | null =
+      dbType === 'postgresql' || dbType === 'mysql'
+        ? (s) => s.toLowerCase()
+        : dbType === 'snowflake'
+          ? (s) => s.toUpperCase()
+          : null;
+
+    if (!transform) return;
+
+    for (const rel of relationships) {
+      if (rel.from_columns) {
+        rel.from_columns = rel.from_columns.map(transform);
+      }
+      if (rel.to_columns) {
+        rel.to_columns = rel.to_columns.map(transform);
+      }
     }
   }
 
