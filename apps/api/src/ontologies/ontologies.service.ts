@@ -11,7 +11,10 @@ import { NeoOntologyService } from './neo-ontology.service';
 import { ExternalOntologyService } from './external-ontology.service';
 import type { TableValidationResult } from './external-ontology.service';
 import { CreateOntologyDto } from './dto/create-ontology.dto';
-import { ImportExternalOntologyDto } from './dto/import-external-ontology.dto';
+import {
+  ImportExternalOntologyDto,
+  PreviewExternalOntologyDto,
+} from './dto/import-external-ontology.dto';
 import { OntologyQueryDto } from './dto/ontology-query.dto';
 import { exportGraphToTurtle } from './utils/rdf-exporter.util';
 
@@ -215,6 +218,90 @@ export class OntologiesService {
   }
 
   /**
+   * Preview what would be imported from an external Neo4j graph **without**
+   * persisting anything.  Returns datasets, relationships, stats, and
+   * optional table-validation results.
+   */
+  async previewExternalGraph(dto: PreviewExternalOntologyDto) {
+    // 1. Read and translate the external graph
+    const result = await this.externalOntologyService.readAndTranslate(
+      dto.neo4jUri,
+      dto.neo4jUser,
+      dto.neo4jPassword,
+      dto.neo4jDatabase,
+    );
+
+    const datasets = result.model?.semantic_model?.[0]?.datasets ?? [];
+    const relationships =
+      result.model?.semantic_model?.[0]?.relationships ?? [];
+
+    const totalFields = datasets.reduce(
+      (sum: number, ds: { fields?: unknown[] }) =>
+        sum + (ds.fields?.length ?? 0),
+      0,
+    );
+
+    // 2. Optionally validate tables if a connectionId was supplied
+    let tableValidation: TableValidationResult | undefined;
+
+    if (dto.connectionId) {
+      const connection = await this.prisma.dataConnection.findUnique({
+        where: { id: dto.connectionId },
+      });
+
+      if (!connection) {
+        throw new NotFoundException(
+          `DataConnection ${dto.connectionId} not found`,
+        );
+      }
+
+      tableValidation = await this.validateTargetTables(
+        dto.connectionId,
+        connection,
+        datasets,
+        dto.targetDatabase,
+        dto.targetSchema,
+      );
+    }
+
+    // 3. Build a compact summary of each dataset
+    const datasetSummaries = datasets.map(
+      (ds: { name?: string; source?: string; fields?: unknown[] }) => ({
+        name: ds.name ?? '(unnamed)',
+        source: ds.source ?? '(no source)',
+        fieldCount: ds.fields?.length ?? 0,
+      }),
+    );
+
+    // 4. Build a compact summary of each relationship
+    const relationshipSummaries = relationships.map(
+      (r: {
+        name?: string;
+        from?: string;
+        to?: string;
+        from_columns?: string[];
+        to_columns?: string[];
+      }) => ({
+        name: r.name ?? '(unnamed)',
+        from: r.from ?? '?',
+        to: r.to ?? '?',
+        fromColumns: r.from_columns ?? [],
+        toColumns: r.to_columns ?? [],
+      }),
+    );
+
+    return {
+      stats: {
+        ...result.stats,
+        totalFields,
+      },
+      datasets: datasetSummaries,
+      relationships: relationshipSummaries,
+      ...(tableValidation ? { tableValidation } : {}),
+    };
+  }
+
+  /**
    * Import ontology from an external Neo4j graph that contains OSI semantic YAMLs.
    * Creates both a SemanticModel and an Ontology in one operation.
    */
@@ -288,6 +375,14 @@ export class OntologiesService {
       this.normaliseRelationshipCasing(
         model.semantic_model[0].relationships,
         connection.dbType,
+      );
+    }
+
+    // 2d. Apply explicit table mappings (source rewriting)
+    if (dto.tableMappings && Object.keys(dto.tableMappings).length > 0) {
+      this.applyTableMappings(
+        model.semantic_model[0].datasets,
+        dto.tableMappings,
       );
     }
 
@@ -642,6 +737,46 @@ export class OntologiesService {
         rel.to_columns = rel.to_columns.map(transform);
       }
     }
+  }
+
+  /**
+   * Rewrite dataset `source` fields using an explicit mapping supplied by the
+   * caller.  This lets the user remap tables from the external ontology to
+   * different table references in the target database — e.g. when the Neo4j
+   * graph references `TRUSTED_DB.PROD_VOL.WELL` but the actual Postgres
+   * table is `public.well`.
+   *
+   * The matching is **case-insensitive** so that `PUBLIC.WELL` maps the same
+   * as `public.well`.  If a dataset's source is not in the map, it is left
+   * unchanged.
+   *
+   * This runs BEFORE case normalisation so both transformations compose.
+   */
+  private applyTableMappings(
+    datasets: Array<{ source?: string; name?: string }>,
+    tableMappings: Record<string, string>,
+  ): void {
+    // Build a lowercase-keyed lookup for case-insensitive matching
+    const lookup = new Map<string, string>();
+    for (const [from, to] of Object.entries(tableMappings)) {
+      lookup.set(from.toLowerCase(), to);
+    }
+
+    let rewritten = 0;
+    for (const ds of datasets) {
+      if (!ds.source) continue;
+      const mapped = lookup.get(ds.source.toLowerCase());
+      if (mapped !== undefined) {
+        const old = ds.source;
+        ds.source = mapped;
+        rewritten++;
+        this.logger.debug(`Table mapping: ${old} → ${mapped}`);
+      }
+    }
+
+    this.logger.log(
+      `Applied table mappings: ${rewritten}/${datasets.length} datasets rewritten`,
+    );
   }
 
   /**

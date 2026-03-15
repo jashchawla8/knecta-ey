@@ -23,7 +23,10 @@ import { Auth } from '../auth/decorators/auth.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { PERMISSIONS } from '../common/constants/roles.constants';
 import { CreateOntologyDto } from './dto/create-ontology.dto';
-import { ImportExternalOntologyDto } from './dto/import-external-ontology.dto';
+import {
+  ImportExternalOntologyDto,
+  PreviewExternalOntologyDto,
+} from './dto/import-external-ontology.dto';
 import { OntologyQueryDto } from './dto/ontology-query.dto';
 
 @ApiTags('Ontologies')
@@ -66,6 +69,21 @@ export class OntologiesController {
     @CurrentUser('id') userId: string,
   ) {
     return this.service.create(dto, userId);
+  }
+
+  @Post('import-external/preview')
+  @Auth({ permissions: [PERMISSIONS.ONTOLOGIES_READ] })
+  @ApiOperation({
+    summary: 'Preview an external Neo4j graph without importing',
+    description:
+      'Connects to the external Neo4j, reads entities and relationships, ' +
+      'optionally validates tables against a DataConnection, and returns ' +
+      'the results without persisting anything.',
+  })
+  @ApiResponse({ status: 200, description: 'Preview results' })
+  @ApiResponse({ status: 400, description: 'Invalid request or cannot connect' })
+  async previewExternal(@Body() dto: PreviewExternalOntologyDto) {
+    return this.service.previewExternalGraph(dto);
   }
 
   @Post('import-external')
