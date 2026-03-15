@@ -34,6 +34,7 @@ import {
   Add as AddIcon,
   Visibility as VisibilityIcon,
   Delete as DeleteIcon,
+  CloudDownload as ImportIcon,
 } from '@mui/icons-material';
 import { useOntologies } from '../hooks/useOntologies';
 import { usePermissions } from '../hooks/usePermissions';
@@ -212,6 +213,15 @@ export default function OntologiesPage() {
               </Select>
             </FormControl>
             <Box sx={{ flexGrow: 1 }} />
+            {canWrite && (
+              <Button
+                variant="outlined"
+                startIcon={<ImportIcon />}
+                onClick={() => navigate('/ontologies/import-external')}
+              >
+                Import External
+              </Button>
+            )}
             {canWrite && (
               <Button
                 variant="contained"

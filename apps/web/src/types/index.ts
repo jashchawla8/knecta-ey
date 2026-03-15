@@ -395,6 +395,75 @@ export interface OntologyGraph {
 }
 
 // ==========================================
+// External Ontology Import
+// ==========================================
+
+export interface PreviewExternalOntologyPayload {
+  neo4jUri: string;
+  neo4jUser: string;
+  neo4jPassword: string;
+  neo4jDatabase?: string;
+  connectionId?: string;
+  targetDatabase?: string;
+  targetSchema?: string;
+}
+
+export interface ImportExternalOntologyPayload extends PreviewExternalOntologyPayload {
+  name: string;
+  description?: string;
+  connectionId: string;          // required for import
+  tableMappings?: Record<string, string>;
+}
+
+export interface ExternalOntologyPreviewDataset {
+  name: string;
+  source: string;
+  fieldCount: number;
+}
+
+export interface ExternalOntologyPreviewRelationship {
+  name: string;
+  from: string;
+  to: string;
+  fromColumns: string[];
+  toColumns: string[];
+}
+
+export interface ExternalOntologyTableValidation {
+  found: string[];
+  missing: string[];
+  skipped: boolean;
+  error?: string;
+}
+
+export interface ExternalOntologyPreviewResult {
+  stats: {
+    entitiesFound: number;
+    datasetsExtracted: number;
+    relationshipsFound: number;
+    relationshipsTranslated: number;
+    skippedEntities: string[];
+    skippedRelationships: string[];
+    totalFields: number;
+  };
+  datasets: ExternalOntologyPreviewDataset[];
+  relationships: ExternalOntologyPreviewRelationship[];
+  tableValidation?: ExternalOntologyTableValidation;
+}
+
+export interface ExternalOntologyImportResult extends Ontology {
+  importStats: {
+    entitiesFound: number;
+    datasetsExtracted: number;
+    relationshipsFound: number;
+    relationshipsTranslated: number;
+    skippedEntities: string[];
+    skippedRelationships: string[];
+    tableValidation?: ExternalOntologyTableValidation;
+  };
+}
+
+// ==========================================
 // Chart Specification Types
 // ==========================================
 

@@ -23,6 +23,7 @@ const NewSemanticModelPage = lazy(() => import('./pages/NewSemanticModelPage'));
 const SemanticModelDetailPage = lazy(() => import('./pages/SemanticModelDetailPage'));
 const OntologiesPage = lazy(() => import('./pages/OntologiesPage'));
 const OntologyDetailPage = lazy(() => import('./pages/OntologyDetailPage'));
+const ImportExternalOntologyPage = lazy(() => import('./pages/ImportExternalOntologyPage'));
 const DataAgentPage = lazy(() => import('./pages/DataAgentPage'));
 const SystemSettingsPage = lazy(() => import('./pages/SystemSettingsPage'));
 const UserManagementPage = lazy(() => import('./pages/UserManagementPage'));
@@ -68,6 +69,7 @@ function AppRoutes() {
                 <Route path="/semantic-models/new" element={<NewSemanticModelPage />} />
                 <Route path="/semantic-models/:id" element={<SemanticModelDetailPage />} />
                 <Route path="/ontologies" element={<OntologiesPage />} />
+                <Route path="/ontologies/import-external" element={<ImportExternalOntologyPage />} />
                 <Route path="/ontologies/:id" element={<OntologyDetailPage />} />
                 <Route path="/agent" element={<DataAgentPage />} />
                 <Route path="/agent/:chatId" element={<DataAgentPage />} />

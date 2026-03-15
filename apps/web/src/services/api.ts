@@ -221,6 +221,10 @@ import type {
   Ontology,
   CreateOntologyPayload,
   OntologyGraph,
+  PreviewExternalOntologyPayload,
+  ExternalOntologyPreviewResult,
+  ImportExternalOntologyPayload,
+  ExternalOntologyImportResult,
   DataChatsResponse,
   DataChat,
   LlmTraceRecord,
@@ -535,6 +539,18 @@ export async function getOntologyGraph(id: string): Promise<OntologyGraph> {
 
 export async function exportOntologyRdf(id: string): Promise<{ rdf: string; name: string }> {
   return api.get<{ rdf: string; name: string }>(`/ontologies/${id}/rdf`);
+}
+
+export async function previewExternalOntology(
+  data: PreviewExternalOntologyPayload,
+): Promise<ExternalOntologyPreviewResult> {
+  return api.post<ExternalOntologyPreviewResult>('/ontologies/import-external/preview', data);
+}
+
+export async function importExternalOntology(
+  data: ImportExternalOntologyPayload,
+): Promise<ExternalOntologyImportResult> {
+  return api.post<ExternalOntologyImportResult>('/ontologies/import-external', data);
 }
 
 // ============================================================================
