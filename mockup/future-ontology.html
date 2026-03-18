@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Knecta — Create Ontology</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', 'Roboto', 'Helvetica', 'Arial', sans-serif;
+      background: #f5f5f5;
+      color: rgba(0,0,0,0.87);
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    /* ── AppBar ─────────────────────────────────────────────── */
+    .appbar {
+      position: fixed; top: 0; left: 0; right: 0;
+      height: 64px;
+      background: #ffffff;
+      border-bottom: 1px solid #e0e0e0;
+      display: flex; align-items: center;
+      padding: 0 16px;
+      z-index: 1200;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .appbar .menu-icon {
+      display: none; /* sidebar is always visible in this mockup */
+    }
+    .appbar .logo {
+      font-size: 22px; font-weight: 700; color: #1976d2;
+      letter-spacing: -0.5px; margin-left: 8px; cursor: pointer;
+    }
+    .appbar .spacer { flex: 1; }
+    .appbar .toolbar-icons { display: flex; align-items: center; gap: 8px; }
+    .appbar .toolbar-icons .icon-btn {
+      width: 40px; height: 40px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: rgba(0,0,0,0.54);
+      transition: background 0.15s;
+    }
+    .appbar .toolbar-icons .icon-btn:hover { background: rgba(0,0,0,0.04); }
+    .appbar .avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: #1976d2; color: #fff; font-weight: 600; font-size: 15px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; margin-left: 4px;
+    }
+
+    /* ── Sidebar ────────────────────────────────────────────── */
+    .sidebar {
+      position: fixed; top: 64px; left: 0; bottom: 0;
+      width: 260px;
+      background: #ffffff;
+      border-right: 1px solid #e0e0e0;
+      padding: 12px 8px;
+      z-index: 1100;
+      overflow-y: auto;
+    }
+    .sidebar .nav-item {
+      display: flex; align-items: center; gap: 16px;
+      padding: 10px 16px; border-radius: 8px;
+      cursor: pointer; font-size: 14px; font-weight: 500;
+      color: rgba(0,0,0,0.6); transition: all 0.15s;
+      margin-bottom: 2px; text-decoration: none;
+    }
+    .sidebar .nav-item:hover { background: rgba(25,118,210,0.04); color: rgba(0,0,0,0.87); }
+    .sidebar .nav-item.active {
+      background: rgba(25,118,210,0.08); color: #1976d2;
+    }
+    .sidebar .nav-item .material-icons-outlined { font-size: 22px; }
+    .sidebar .nav-item.active .material-icons-outlined { color: #1976d2; }
+    .sidebar .section-label {
+      font-size: 11px; font-weight: 600; color: rgba(0,0,0,0.38);
+      text-transform: uppercase; letter-spacing: 0.8px;
+      padding: 16px 16px 6px; margin-top: 4px;
+    }
+
+    /* ── Main Content ───────────────────────────────────────── */
+    .main {
+      margin-left: 260px; margin-top: 64px;
+      padding: 32px 40px;
+      height: calc(100vh - 64px);
+      overflow-y: auto;
+    }
+
+    /* ── Page Header ────────────────────────────────────────── */
+    .page-header {
+      margin-bottom: 32px;
+    }
+    .page-header h1 {
+      font-size: 28px; font-weight: 700; color: rgba(0,0,0,0.87);
+      margin-bottom: 6px;
+    }
+    .page-header p {
+      font-size: 14px; color: rgba(0,0,0,0.54); max-width: 680px; line-height: 1.5;
+    }
+
+    /* ── Roadmap Stepper ────────────────────────────────────── */
+    .roadmap-card {
+      background: #fff; border-radius: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      padding: 36px 40px 28px;
+      margin-bottom: 32px;
+    }
+    .stepper {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      position: relative;
+    }
+    .stepper::before {
+      content: ''; position: absolute;
+      top: 24px; left: 60px; right: 60px;
+      height: 3px; background: #e0e0e0; z-index: 0;
+    }
+    .step {
+      display: flex; flex-direction: column; align-items: center;
+      position: relative; z-index: 1; flex: 1;
+    }
+    .step-circle {
+      width: 48px; height: 48px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 600;
+      background: #e0e0e0; color: rgba(0,0,0,0.38);
+      transition: all 0.3s; margin-bottom: 12px;
+    }
+    .step.active .step-circle {
+      background: #1976d2; color: #fff;
+      box-shadow: 0 2px 12px rgba(25,118,210,0.35);
+    }
+    .step.completed .step-circle {
+      background: #1976d2; color: #fff;
+    }
+    .step-label {
+      font-size: 14px; font-weight: 500; color: rgba(0,0,0,0.54);
+      text-align: center; max-width: 140px; line-height: 1.4;
+    }
+    .step.active .step-label { color: #1976d2; font-weight: 600; }
+    .step.completed .step-label { color: rgba(0,0,0,0.87); }
+    .step-link {
+      margin-top: 8px; font-size: 13px; color: #1976d2; cursor: pointer;
+      font-weight: 500; text-decoration: none;
+    }
+    .step-link:hover { text-decoration: underline; }
+
+    /* connector segments between steps */
+    .connector {
+      position: absolute; top: 24px; height: 3px; z-index: 0;
+    }
+    .connector.done { background: #1976d2; }
+    .connector.pending { background: #e0e0e0; }
+
+    /* ── Detail Cards Grid ──────────────────────────────────── */
+    .cards-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 20px; margin-top: 8px;
+    }
+    .detail-card {
+      background: #fff; border-radius: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      padding: 24px 20px;
+      border-top: 3px solid transparent;
+      transition: all 0.2s;
+    }
+    .detail-card:hover {
+      box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+      transform: translateY(-2px);
+    }
+    .detail-card.step-1 { border-top-color: #1976d2; }
+    .detail-card.step-2 { border-top-color: #2e7d32; }
+    .detail-card.step-3 { border-top-color: #ed6c02; }
+    .detail-card.step-4 { border-top-color: #9c27b0; }
+
+    .detail-card .card-icon {
+      width: 44px; height: 44px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 14px; font-size: 24px;
+    }
+    .detail-card.step-1 .card-icon { background: rgba(25,118,210,0.08); color: #1976d2; }
+    .detail-card.step-2 .card-icon { background: rgba(46,125,50,0.08); color: #2e7d32; }
+    .detail-card.step-3 .card-icon { background: rgba(237,108,2,0.08); color: #ed6c02; }
+    .detail-card.step-4 .card-icon { background: rgba(156,39,176,0.08); color: #9c27b0; }
+
+    .detail-card h3 {
+      font-size: 15px; font-weight: 600; margin-bottom: 8px;
+      color: rgba(0,0,0,0.87);
+    }
+    .detail-card p {
+      font-size: 13px; color: rgba(0,0,0,0.54); line-height: 1.55;
+    }
+    .detail-card .card-tags {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px;
+    }
+    .detail-card .tag {
+      font-size: 11px; font-weight: 500; padding: 3px 10px;
+      border-radius: 12px; background: #f5f5f5; color: rgba(0,0,0,0.54);
+    }
+    .detail-card.step-1 .tag { background: rgba(25,118,210,0.06); color: #1565c0; }
+    .detail-card.step-2 .tag { background: rgba(46,125,50,0.06); color: #2e7d32; }
+    .detail-card.step-3 .tag { background: rgba(237,108,2,0.06); color: #e65100; }
+    .detail-card.step-4 .tag { background: rgba(156,39,176,0.06); color: #7b1fa2; }
+
+    /* ── AI Badge ───────────────────────────────────────────── */
+    .ai-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 10px; font-weight: 600; color: #1976d2;
+      background: rgba(25,118,210,0.08); padding: 2px 8px;
+      border-radius: 10px; margin-left: 8px; vertical-align: middle;
+    }
+    .ai-badge .material-icons-outlined { font-size: 12px; }
+
+    /* ── CTA Button ─────────────────────────────────────────── */
+    .cta-section {
+      display: flex; justify-content: center; margin-top: 32px;
+    }
+    .cta-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: #1976d2; color: #fff;
+      border: none; border-radius: 8px;
+      padding: 12px 32px; font-size: 15px; font-weight: 600;
+      cursor: pointer; font-family: inherit;
+      box-shadow: 0 2px 8px rgba(25,118,210,0.3);
+      transition: all 0.15s;
+    }
+    .cta-btn:hover {
+      background: #1565c0;
+      box-shadow: 0 4px 16px rgba(25,118,210,0.4);
+    }
+    .cta-btn .material-icons-outlined { font-size: 20px; }
+
+    /* ── Checkmark icon in step ──────────────────────────────── */
+    .step.completed .step-circle .material-icons-outlined {
+      font-size: 26px; color: #fff;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ═══ AppBar ═══ -->
+  <header class="appbar">
+    <!-- EY Logo -->
+    <img src="ey-logo.png" alt="EY" style="height: 36px; margin-left: 4px;" />
+    <div class="spacer"></div>
+    <div class="toolbar-icons">
+      <div class="icon-btn">
+        <span class="material-icons-outlined">notifications_none</span>
+      </div>
+      <div class="icon-btn">
+        <span class="material-icons-outlined">light_mode</span>
+      </div>
+      <div class="avatar">A</div>
+    </div>
+  </header>
+
+  <!-- ═══ Sidebar ═══ -->
+  <nav class="sidebar">
+    <div class="section-label">Main</div>
+    <a class="nav-item" href="#">
+      <span class="material-icons-outlined">home</span> Home
+    </a>
+    <a class="nav-item" href="#">
+      <span class="material-icons-outlined">cable</span> Connections
+    </a>
+
+    <div class="section-label">Ontology</div>
+    <a class="nav-item active" href="#">
+      <span class="material-icons-outlined">add_circle_outline</span> Create Ontology
+    </a>
+    <a class="nav-item" href="#">
+      <span class="material-icons-outlined">account_tree</span> Explore Ontologies
+    </a>
+
+    <div class="section-label">Intelligence</div>
+    <a class="nav-item" href="#">
+      <span class="material-icons-outlined">smart_toy</span> Data Agent
+    </a>
+  </nav>
+
+  <!-- ═══ Main Content ═══ -->
+  <main class="main">
+
+    <!-- Page Header -->
+    <div class="page-header">
+      <h1>
+        Create Ontology
+        <span class="ai-badge">
+          <span class="material-icons-outlined">auto_awesome</span> AI-Powered
+        </span>
+      </h1>
+      <p>Build a foundational ontology from your documents and data sources. Our agentic AI reads unstructured documents — SOPs, process maps, data dictionaries — and automatically defines entities, attributes, and relationships.</p>
+    </div>
+
+    <!-- Roadmap Stepper -->
+    <div class="roadmap-card">
+      <div class="stepper">
+        <!-- Step 1 -->
+        <div class="step active">
+          <div class="step-circle">1</div>
+          <div class="step-label">Upload Documents</div>
+          <a class="step-link" href="#">Upload files</a>
+        </div>
+        <!-- Step 2 -->
+        <div class="step">
+          <div class="step-circle">2</div>
+          <div class="step-label">Connect Data Sources</div>
+        </div>
+        <!-- Step 3 -->
+        <div class="step">
+          <div class="step-circle">3</div>
+          <div class="step-label">Review &amp; Validate</div>
+        </div>
+        <!-- Step 4 -->
+        <div class="step">
+          <div class="step-circle">4</div>
+          <div class="step-label">Query Ontology</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detail Cards -->
+    <div class="cards-grid">
+
+      <!-- Card 1 -->
+      <div class="detail-card step-1">
+        <div class="card-icon">
+          <span class="material-icons-outlined">upload_file</span>
+        </div>
+        <h3>Upload Documents</h3>
+        <p>Feed unstructured documents — SOPs, process maps, data dictionaries, business glossaries — and let AI automatically extract entities, attributes, and relationships.</p>
+        <div class="card-tags">
+          <span class="tag">PDF</span>
+          <span class="tag">Excel</span>
+          <span class="tag">Word</span>
+          <span class="tag">Visio</span>
+        </div>
+      </div>
+
+      <!-- Card 2 -->
+      <div class="detail-card step-2">
+        <div class="card-icon">
+          <span class="material-icons-outlined">storage</span>
+        </div>
+        <h3>Connect Data Sources</h3>
+        <p>Map ontology entities to physical data sources automatically. Connectors for PostgreSQL, SQL Server, Oracle, and more — with HITL confirmation of entity-to-table mappings.</p>
+        <div class="card-tags">
+          <span class="tag">Auto-Mapping</span>
+          <span class="tag">Multi-Source</span>
+          <span class="tag">HITL</span>
+        </div>
+      </div>
+
+      <!-- Card 3 -->
+      <div class="detail-card step-3">
+        <div class="card-icon">
+          <span class="material-icons-outlined">verified</span>
+        </div>
+        <h3>Review &amp; Validate</h3>
+        <p>AI performs OSI and SHACL validation before creation. Review the generated ontology graph, modify entities, and approve — with LLM-assisted "validation before creation" approach.</p>
+        <div class="card-tags">
+          <span class="tag">SHACL</span>
+          <span class="tag">OSI Standard</span>
+          <span class="tag">LLM Review</span>
+        </div>
+      </div>
+
+      <!-- Card 4 -->
+      <div class="detail-card step-4">
+        <div class="card-icon">
+          <span class="material-icons-outlined">psychology</span>
+        </div>
+        <h3>Query Ontology</h3>
+        <p>Ask natural language questions across single or multiple ontologies. The Data Agent traverses Neo4j graph knowledge to generate accurate, context-aware answers from your data.</p>
+        <div class="card-tags">
+          <span class="tag">Natural Language</span>
+          <span class="tag">Multi-Ontology</span>
+          <span class="tag">Neo4j</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- CTA -->
+    <div class="cta-section">
+      <button class="cta-btn">
+        <span class="material-icons-outlined">auto_awesome</span>
+        Start Creating Ontology
+      </button>
+    </div>
+
+  </main>
+
+</body>
+</html>

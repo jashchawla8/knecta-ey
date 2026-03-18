@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EY — Ontology Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', 'Roboto', 'Helvetica', 'Arial', sans-serif;
+      background: #f5f5f5; color: rgba(0,0,0,0.87);
+      overflow: hidden; height: 100vh;
+    }
+
+    /* ── AppBar ─────────────────────────────────────── */
+    .appbar {
+      position: fixed; top: 0; left: 0; right: 0; height: 64px;
+      background: #fff; border-bottom: 1px solid #e0e0e0;
+      display: flex; align-items: center; padding: 0 16px; z-index: 1200;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .appbar img { height: 36px; margin-left: 4px; }
+    .appbar .spacer { flex: 1; }
+    .appbar .toolbar-icons { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      width: 40px; height: 40px; border-radius: 50%;
+      display: flex; align-items; justify-content: center;
+      cursor: pointer; color: rgba(0,0,0,0.54); border: none; background: none;
+    }
+    .icon-btn:hover { background: rgba(0,0,0,0.04); }
+    .avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: #1976d2; color: #fff; font-weight: 600; font-size: 15px;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+
+    /* ── Sidebar ────────────────────────────────────── */
+    .sidebar {
+      position: fixed; top: 64px; left: 0; bottom: 0; width: 260px;
+      background: #fff; border-right: 1px solid #e0e0e0;
+      padding: 12px 8px; z-index: 1100; overflow-y: auto;
+    }
+    .section-label {
+      font-size: 11px; font-weight: 600; color: rgba(0,0,0,0.38);
+      text-transform: uppercase; letter-spacing: 0.8px;
+      padding: 16px 16px 6px; margin-top: 4px;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 16px;
+      padding: 10px 16px; border-radius: 8px; cursor: pointer;
+      font-size: 14px; font-weight: 500; color: rgba(0,0,0,0.6);
+      transition: all 0.15s; margin-bottom: 2px; text-decoration: none;
+    }
+    .nav-item:hover { background: rgba(25,118,210,0.04); color: rgba(0,0,0,0.87); }
+    .nav-item.active { background: rgba(25,118,210,0.08); color: #1976d2; }
+    .nav-item .material-icons-outlined { font-size: 22px; }
+    .nav-item.active .material-icons-outlined { color: #1976d2; }
+
+    /* ── Main ───────────────────────────────────────── */
+    .main {
+      margin-left: 260px; margin-top: 64px; padding: 28px 36px;
+      height: calc(100vh - 64px); overflow-y: auto;
+    }
+
+    /* ── Stepper ────────────────────────────────────── */
+    .stepper-bar {
+      background: #fff; border-radius: 12px; padding: 24px 32px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07); margin-bottom: 28px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: relative;
+    }
+    .stepper-bar::before {
+      content: ''; position: absolute; top: 50%; left: 80px; right: 80px;
+      height: 3px; background: #e0e0e0; transform: translateY(-50%); z-index: 0;
+    }
+    .step-indicator {
+      display: flex; flex-direction: column; align-items: center;
+      position: relative; z-index: 1; flex: 1;
+    }
+    .step-dot {
+      width: 40px; height: 40px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px; font-weight: 600; margin-bottom: 8px;
+      background: #e0e0e0; color: rgba(0,0,0,0.38); transition: all 0.4s;
+    }
+    .step-indicator.completed .step-dot { background: #1976d2; color: #fff; }
+    .step-indicator.active .step-dot {
+      background: #1976d2; color: #fff;
+      box-shadow: 0 2px 12px rgba(25,118,210,0.35);
+    }
+    .step-indicator .step-text {
+      font-size: 12px; font-weight: 500; color: rgba(0,0,0,0.45);
+      text-align: center; white-space: nowrap;
+    }
+    .step-indicator.active .step-text { color: #1976d2; font-weight: 600; }
+    .step-indicator.completed .step-text { color: rgba(0,0,0,0.7); }
+
+    /* ── Cards / Panels ─────────────────────────────── */
+    .panel {
+      background: #fff; border-radius: 12px; padding: 28px 32px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07); margin-bottom: 20px;
+    }
+    .panel h2 { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+    .panel .subtitle { font-size: 13px; color: rgba(0,0,0,0.5); margin-bottom: 20px; }
+
+    /* ── Buttons ─────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      border: none; border-radius: 8px; padding: 10px 24px;
+      font-size: 14px; font-weight: 600; cursor: pointer;
+      font-family: inherit; transition: all 0.15s;
+    }
+    .btn-primary { background: #1976d2; color: #fff; box-shadow: 0 2px 8px rgba(25,118,210,0.25); }
+    .btn-primary:hover { background: #1565c0; }
+    .btn-primary:disabled { background: #bdbdbd; box-shadow: none; cursor: default; }
+    .btn-outline { background: transparent; color: #1976d2; border: 1.5px solid #1976d2; }
+    .btn-outline:hover { background: rgba(25,118,210,0.04); }
+    .btn-success { background: #2e7d32; color: #fff; }
+    .btn-success:hover { background: #1b5e20; }
+    .btn .material-icons-outlined { font-size: 18px; }
+
+    /* ── Upload ───────────────────────────────────────── */
+    .upload-zone {
+      border: 2px dashed #bbdefb; border-radius: 12px;
+      padding: 48px; text-align: center; cursor: pointer;
+      transition: all 0.2s; background: rgba(25,118,210,0.02);
+    }
+    .upload-zone:hover { border-color: #1976d2; background: rgba(25,118,210,0.04); }
+    .upload-zone .material-icons-outlined { font-size: 48px; color: #1976d2; }
+    .upload-zone p { color: rgba(0,0,0,0.5); margin-top: 8px; font-size: 14px; }
+    .upload-zone .formats { font-size: 12px; color: rgba(0,0,0,0.35); margin-top: 4px; }
+
+    /* ── File List ─────────────────────────────────────── */
+    .file-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 16px; border: 1px solid #e0e0e0; border-radius: 8px;
+      margin-bottom: 8px;
+    }
+    .file-item .material-icons-outlined { color: #1976d2; font-size: 22px; }
+    .file-item .file-name { font-size: 14px; font-weight: 500; flex: 1; }
+    .file-item .file-size { font-size: 12px; color: rgba(0,0,0,0.4); }
+    .file-item .file-check { color: #2e7d32; }
+
+    /* ── Entity Accordion ─────────────────────────────── */
+    .entity-card {
+      border: 1px solid #e0e0e0; border-radius: 10px; margin-bottom: 12px;
+      overflow: hidden; transition: all 0.2s;
+    }
+    .entity-card:hover { border-color: #bbdefb; }
+    .entity-header {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 18px; cursor: pointer; background: #fafafa;
+      transition: background 0.15s; user-select: none;
+    }
+    .entity-header:hover { background: #f0f7ff; }
+    .entity-header .entity-icon {
+      width: 36px; height: 36px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center; font-size: 20px;
+    }
+    .entity-header .entity-icon.ent-icon { background: rgba(25,118,210,0.08); color: #1976d2; }
+    .entity-header .entity-icon.rel-icon { background: rgba(156,39,176,0.08); color: #7b1fa2; }
+    .entity-header .entity-info { flex: 1; }
+    .entity-header .entity-name { font-size: 15px; font-weight: 600; }
+    .entity-header .entity-source { font-size: 12px; color: rgba(0,0,0,0.45); margin-top: 2px; }
+    .entity-header .entity-badge {
+      font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 12px;
+    }
+    .badge-entity { background: rgba(25,118,210,0.08); color: #1565c0; }
+    .badge-rel { background: rgba(156,39,176,0.08); color: #7b1fa2; }
+    .entity-header .expand-icon { color: rgba(0,0,0,0.3); transition: transform 0.3s; }
+    .entity-card.open .entity-header .expand-icon { transform: rotate(180deg); }
+    .entity-body {
+      max-height: 0; overflow: hidden; transition: max-height 0.35s ease;
+      background: #fff;
+    }
+    .entity-card.open .entity-body { max-height: 600px; }
+    .entity-body-inner { padding: 0 18px 16px; }
+    .attr-section-label {
+      font-size: 11px; font-weight: 600; color: rgba(0,0,0,0.4);
+      text-transform: uppercase; letter-spacing: 0.5px; margin: 12px 0 8px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .attr-section-label .material-icons-outlined { font-size: 14px; }
+    .attr-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 12px; border-radius: 6px; margin-bottom: 4px;
+      transition: background 0.15s; font-size: 13px;
+    }
+    .attr-row:hover { background: rgba(0,0,0,0.02); }
+    .attr-row .attr-name { font-weight: 500; flex: 1; }
+    .attr-row .attr-type {
+      font-size: 11px; color: rgba(0,0,0,0.4); background: #f5f5f5;
+      padding: 2px 8px; border-radius: 4px; font-family: 'Consolas', monospace;
+    }
+    .attr-row .attr-desc { font-size: 12px; color: rgba(0,0,0,0.45); flex: 2; }
+
+    /* ── Checkbox ──────────────────────────────────────── */
+    .check-box {
+      width: 18px; height: 18px; border-radius: 4px;
+      border: 2px solid #bdbdbd; cursor: pointer; position: relative;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s; flex-shrink: 0;
+    }
+    .check-box.checked { background: #1976d2; border-color: #1976d2; }
+    .check-box.checked::after {
+      content: '✓'; color: #fff; font-size: 12px; font-weight: 700;
+    }
+    .check-box.suggested { border-color: #ed6c02; }
+    .check-box.suggested.checked { background: #ed6c02; border-color: #ed6c02; }
+
+    /* ── Toggle Switch ──────────────────────────────────── */
+    .switch { position: relative; width: 42px; height: 24px; display: inline-block; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .switch .slider {
+      position: absolute; inset: 0; background: #ccc; border-radius: 24px;
+      cursor: pointer; transition: 0.3s;
+    }
+    .switch .slider::before {
+      content: ''; position: absolute; height: 18px; width: 18px;
+      left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.3s;
+    }
+    .switch input:checked + .slider { background: #1976d2; }
+    .switch input:checked + .slider::before { transform: translateX(18px); }
+
+    /* ── Connection Form ────────────────────────────────── */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label {
+      font-size: 12px; font-weight: 600; color: rgba(0,0,0,0.6);
+      text-transform: uppercase; letter-spacing: 0.3px;
+    }
+    .form-group input, .form-group select {
+      padding: 10px 14px; border: 1.5px solid #e0e0e0; border-radius: 8px;
+      font-size: 14px; font-family: inherit; outline: none; transition: border 0.2s;
+    }
+    .form-group input:focus, .form-group select:focus { border-color: #1976d2; }
+    .schema-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .schema-chip {
+      padding: 6px 16px; border-radius: 20px; font-size: 13px; font-weight: 500;
+      cursor: pointer; border: 1.5px solid #e0e0e0; transition: all 0.2s;
+    }
+    .schema-chip.selected { border-color: #1976d2; background: rgba(25,118,210,0.08); color: #1976d2; }
+
+    /* ── Mapping Cards ──────────────────────────────────── */
+    .mapping-card {
+      display: flex; align-items: center; gap: 16px;
+      padding: 14px 18px; border: 1px solid #e0e0e0; border-radius: 10px;
+      margin-bottom: 10px; transition: all 0.2s;
+    }
+    .mapping-card:hover { border-color: #bbdefb; }
+    .mapping-card .entity-side, .mapping-card .table-side {
+      flex: 1; display: flex; align-items: center; gap: 10px;
+    }
+    .mapping-card .arrow { color: #1976d2; font-size: 20px; }
+    .mapping-card .confidence {
+      font-size: 11px; font-weight: 600; padding: 2px 10px; border-radius: 10px;
+    }
+    .conf-high { background: rgba(46,125,50,0.08); color: #2e7d32; }
+    .conf-med { background: rgba(237,108,2,0.08); color: #ed6c02; }
+
+    /* ── YAML Preview ───────────────────────────────────── */
+    .yaml-block {
+      background: #1e1e1e; color: #d4d4d4; border-radius: 10px;
+      padding: 20px 24px; font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 12.5px; line-height: 1.65; overflow-x: auto; max-height: 520px;
+      overflow-y: auto; white-space: pre;
+    }
+    .yaml-block .key { color: #9cdcfe; }
+    .yaml-block .str { color: #ce9178; }
+    .yaml-block .comment { color: #6a9955; }
+    .yaml-block .num { color: #b5cea8; }
+    .yaml-block .bool { color: #569cd6; }
+
+    /* ── Loading / Processing ───────────────────────────── */
+    .processing-overlay {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; padding: 60px; text-align: center;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      width: 48px; height: 48px; border: 4px solid #e0e0e0;
+      border-top-color: #1976d2; border-radius: 50%;
+      animation: spin 1s linear infinite; margin-bottom: 20px;
+    }
+    .processing-overlay h3 { font-size: 18px; font-weight: 600; margin-bottom: 6px; }
+    .processing-overlay p { font-size: 13px; color: rgba(0,0,0,0.5); }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in { animation: fadeIn 0.5s ease forwards; }
+
+    .progress-bar-bg {
+      width: 320px; height: 6px; background: #e0e0e0; border-radius: 3px;
+      margin: 16px auto 0; overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%; background: #1976d2; border-radius: 3px;
+      transition: width 0.4s ease;
+    }
+
+    /* ── Chat ────────────────────────────────────────────── */
+    .chat-container { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+    .chat-messages { flex: 1; overflow-y: auto; padding: 16px 0; }
+    .chat-bubble {
+      max-width: 80%; padding: 14px 18px; border-radius: 14px;
+      margin-bottom: 14px; font-size: 14px; line-height: 1.6;
+    }
+    .chat-bubble.user {
+      background: #1976d2; color: #fff; margin-left: auto;
+      border-bottom-right-radius: 4px;
+    }
+    .chat-bubble.bot {
+      background: #fff; border: 1px solid #e0e0e0;
+      border-bottom-left-radius: 4px;
+    }
+    .chat-bubble .bot-label { font-size: 11px; font-weight: 600; color: #1976d2; margin-bottom: 6px; }
+    .chat-input-row {
+      display: flex; gap: 12px; padding-top: 16px; border-top: 1px solid #e0e0e0;
+    }
+    .chat-input {
+      flex: 1; padding: 12px 18px; border: 1.5px solid #e0e0e0; border-radius: 10px;
+      font-size: 14px; font-family: inherit; outline: none;
+    }
+    .chat-input:focus { border-color: #1976d2; }
+    .chat-send {
+      width: 44px; height: 44px; border-radius: 10px; border: none;
+      background: #1976d2; color: #fff; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .chat-send:hover { background: #1565c0; }
+
+    /* ── Dashboard (chat) ────────────────────────────── */
+    .dashboard-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0;
+    }
+    .dash-card {
+      background: #f8f9fa; border-radius: 10px; padding: 16px;
+      border: 1px solid #e8e8e8;
+    }
+    .dash-card h4 { font-size: 12px; font-weight: 600; color: rgba(0,0,0,0.5); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.3px; }
+    .dash-card .big-num { font-size: 32px; font-weight: 700; color: #1976d2; }
+    .dash-card .big-num .trend { font-size: 13px; font-weight: 600; margin-left: 6px; }
+    .dash-card .big-num .trend.up { color: #2e7d32; }
+    .dash-card .big-num .trend.down { color: #d32f2f; }
+    .bar-chart { display: flex; flex-direction: column; gap: 6px; }
+    .bar-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+    .bar-row .bar-label { width: 100px; color: rgba(0,0,0,0.6); text-align: right; }
+    .bar-row .bar-track { flex: 1; height: 20px; background: #e8e8e8; border-radius: 4px; overflow: hidden; }
+    .bar-row .bar-fill { height: 100%; border-radius: 4px; display: flex; align-items: center; padding-left: 6px; font-size: 10px; color: #fff; font-weight: 600; }
+    .bar-row .bar-val { width: 40px; font-weight: 600; font-size: 12px; }
+    .heatmap-row { display: flex; gap: 3px; margin-bottom: 3px; }
+    .heatmap-cell {
+      width: 24px; height: 24px; border-radius: 3px; font-size: 8px;
+      display: flex; align-items: center; justify-content: center;
+      color: rgba(255,255,255,0.8); font-weight: 600;
+    }
+    .insight-box {
+      background: rgba(25,118,210,0.04); border-left: 3px solid #1976d2;
+      padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 12px 0; font-size: 13px;
+    }
+    .insight-box strong { color: #1976d2; }
+    .mini-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+    .mini-table th {
+      text-align: left; font-weight: 600; color: rgba(0,0,0,0.5); padding: 6px 8px;
+      border-bottom: 2px solid #e0e0e0; font-size: 11px; text-transform: uppercase;
+    }
+    .mini-table td { padding: 6px 8px; border-bottom: 1px solid #f0f0f0; }
+    .mini-table tr:hover td { background: rgba(25,118,210,0.02); }
+    .risk-dot {
+      width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 4px;
+    }
+
+    /* ── Success Banner ──────────────────────────────────── */
+    .success-banner {
+      display: flex; align-items: center; gap: 12px;
+      padding: 16px 20px; background: rgba(46,125,50,0.06);
+      border: 1px solid rgba(46,125,50,0.2); border-radius: 10px;
+      margin-bottom: 20px;
+    }
+    .success-banner .material-icons-outlined { color: #2e7d32; font-size: 28px; }
+    .success-banner h4 { font-size: 15px; font-weight: 600; color: #2e7d32; }
+    .success-banner p { font-size: 13px; color: rgba(0,0,0,0.5); }
+
+    /* ── Utility ─────────────────────────────────────────── */
+    .mt-16 { margin-top: 16px; }
+    .mt-24 { margin-top: 24px; }
+    .mb-16 { margin-bottom: 16px; }
+    .flex-end { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; }
+    .hidden { display: none !important; }
+    .text-sm { font-size: 13px; color: rgba(0,0,0,0.5); }
+
+    .graph-preview {
+      background: #1a1a2e; border-radius: 12px; padding: 32px;
+      display: flex; align-items: center; justify-content: center;
+      min-height: 260px; position: relative; overflow: hidden;
+    }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+  <!-- ═══ AppBar ═══ -->
+  <header class="appbar">
+    <img src="ey-logo.png" alt="EY" onerror="this.outerHTML='<span style=&quot;font-size:22px;font-weight:700;color:#ffe600;background:#2e2e38;padding:4px 14px;border-radius:4px;margin-left:4px&quot;>EY</span>'" />
+    <div class="spacer"></div>
+    <div class="toolbar-icons">
+      <div class="icon-btn"><span class="material-icons-outlined">notifications_none</span></div>
+      <div class="icon-btn"><span class="material-icons-outlined">light_mode</span></div>
+      <div class="avatar">A</div>
+    </div>
+  </header>
+
+  <!-- ═══ Sidebar ═══ -->
+  <nav class="sidebar">
+    <div class="section-label">Main</div>
+    <a class="nav-item" href="#" onclick="return false;">
+      <span class="material-icons-outlined">home</span> Home
+    </a>
+    <a class="nav-item" href="#" onclick="return false;">
+      <span class="material-icons-outlined">cable</span> Connections
+    </a>
+    <div class="section-label">Ontology</div>
+    <a class="nav-item active" id="nav-create" href="#" onclick="return false;">
+      <span class="material-icons-outlined">add_circle_outline</span> Create Ontology
+    </a>
+    <a class="nav-item" id="nav-explore" href="#" onclick="return false;">
+      <span class="material-icons-outlined">account_tree</span> Explore Ontologies
+    </a>
+    <div class="section-label">Intelligence</div>
+    <a class="nav-item" id="nav-agent" href="#" onclick="return false;">
+      <span class="material-icons-outlined">smart_toy</span> Data Agent
+    </a>
+  </nav>
+
+  <!-- ═══ Main Content ═══ -->
+  <main class="main" id="main-content"></main>
+
+  <script>
+    // ════════════════════════════════════════════════════════════════
+    //  DATA
+    // ════════════════════════════════════════════════════════════════
+    const entities = [
+      {
+        name: 'Well', source: 'Upstream_Operations_SOP.pdf',
+        desc: 'Physical well site for extraction operations',
+        attrs: [
+          { name: 'well_id', type: 'string', desc: 'Unique well identifier (API number)', checked: true },
+          { name: 'well_name', type: 'string', desc: 'Human-readable well name', checked: true },
+          { name: 'daily_production_bbl', type: 'float', desc: 'Daily production in barrels', checked: true },
+          { name: 'status', type: 'string', desc: 'Current operational status', checked: true },
+          { name: 'latitude', type: 'float', desc: 'GPS latitude coordinate', checked: true },
+          { name: 'longitude', type: 'float', desc: 'GPS longitude coordinate', checked: true },
+          { name: 'spud_date', type: 'date', desc: 'Date drilling commenced', checked: true },
+        ],
+        suggested: [
+          { name: 'water_cut_pct', type: 'float', desc: 'Water cut percentage (suggested from SOP context)' },
+          { name: 'artificial_lift_type', type: 'string', desc: 'Lift mechanism — rod pump, ESP, gas lift (suggested)' },
+        ]
+      },
+      {
+        name: 'Reservoir', source: 'Upstream_Operations_SOP.pdf',
+        desc: 'Underground formation containing hydrocarbons',
+        attrs: [
+          { name: 'reservoir_id', type: 'string', desc: 'Unique reservoir identifier', checked: true },
+          { name: 'formation_name', type: 'string', desc: 'Geological formation name', checked: true },
+          { name: 'depth_ft', type: 'integer', desc: 'Depth in feet', checked: true },
+          { name: 'estimated_reserves_mmbbl', type: 'float', desc: 'Estimated reserves in million barrels', checked: true },
+          { name: 'porosity_pct', type: 'float', desc: 'Rock porosity percentage', checked: true },
+        ],
+        suggested: [
+          { name: 'permeability_md', type: 'float', desc: 'Permeability in millidarcies (suggested)' },
+        ]
+      },
+      {
+        name: 'Refinery Unit', source: 'Refining_Process_Map.docx',
+        desc: 'Processing unit within a refinery complex',
+        attrs: [
+          { name: 'unit_id', type: 'string', desc: 'Unique unit identifier', checked: true },
+          { name: 'unit_name', type: 'string', desc: 'Processing unit name', checked: true },
+          { name: 'unit_type', type: 'string', desc: 'CDU, FCC, Hydrocracker, etc.', checked: true },
+          { name: 'throughput_capacity_bpd', type: 'float', desc: 'Max capacity in barrels/day', checked: true },
+        ],
+        suggested: [
+          { name: 'energy_consumption_mmbtu', type: 'float', desc: 'Energy usage in MMBtu (suggested from process map)' },
+          { name: 'last_turnaround_date', type: 'date', desc: 'Last maintenance turnaround (suggested)' },
+        ]
+      },
+      {
+        name: 'Safety Incident', source: 'HSE_Data_Dictionary.xlsx',
+        desc: 'Recorded health/safety/environment event',
+        attrs: [
+          { name: 'incident_id', type: 'string', desc: 'Unique incident ID', checked: true },
+          { name: 'incident_date', type: 'date', desc: 'Date of incident', checked: true },
+          { name: 'severity', type: 'integer', desc: 'Severity 1-5 scale', checked: true },
+          { name: 'category', type: 'string', desc: 'Incident category classification', checked: true },
+          { name: 'root_cause', type: 'string', desc: 'Determined root cause', checked: true },
+        ],
+        suggested: [
+          { name: 'days_away_from_work', type: 'integer', desc: 'Lost workdays (suggested from HSE data)' },
+        ]
+      },
+      {
+        name: 'Product', source: 'Supply_Chain_Glossary.pdf',
+        desc: 'Refined petroleum product (gasoline, diesel, jet fuel, etc.)',
+        attrs: [
+          { name: 'product_id', type: 'string', desc: 'Unique product identifier', checked: true },
+          { name: 'product_name', type: 'string', desc: 'Product name', checked: true },
+          { name: 'grade', type: 'string', desc: 'Product grade/specification', checked: true },
+          { name: 'unit_price_usd', type: 'float', desc: 'Current price per barrel', checked: true },
+        ],
+        suggested: []
+      },
+      {
+        name: 'Supplier', source: 'Supply_Chain_Glossary.pdf',
+        desc: 'External vendor or material supplier',
+        attrs: [
+          { name: 'supplier_id', type: 'string', desc: 'Unique supplier identifier', checked: true },
+          { name: 'supplier_name', type: 'string', desc: 'Company name', checked: true },
+          { name: 'contact_email', type: 'string', desc: 'Primary contact email', checked: true },
+          { name: 'region', type: 'string', desc: 'Operating region', checked: true },
+        ],
+        suggested: [
+          { name: 'reliability_score', type: 'float', desc: 'Vendor reliability score 0-100 (suggested)' },
+        ]
+      },
+    ];
+
+    const relationships = [
+      { name: 'EXTRACTS_FROM', from: 'Well', to: 'Reservoir', desc: 'Well extracts hydrocarbons from Reservoir', source: 'Upstream_Operations_SOP.pdf' },
+      { name: 'PRODUCES', from: 'Refinery Unit', to: 'Product', desc: 'Refinery Unit outputs refined Product', source: 'Refining_Process_Map.docx' },
+      { name: 'SUPPLIES', from: 'Supplier', to: 'Product', desc: 'Supplier provides raw materials for Product', source: 'Supply_Chain_Glossary.pdf' },
+      { name: 'OCCURRED_AT', from: 'Safety Incident', to: 'Well', desc: 'Incident occurred at Well location', source: 'HSE_Data_Dictionary.xlsx' },
+    ];
+
+    const mappings = [
+      { entity: 'Well', table: 'upstream.wells', confidence: '98%', conf: 'high' },
+      { entity: 'Reservoir', table: 'upstream.reservoirs', confidence: '95%', conf: 'high' },
+      { entity: 'Refinery Unit', table: 'refining.processing_units', confidence: '92%', conf: 'high' },
+      { entity: 'Safety Incident', table: 'hse.incidents', confidence: '97%', conf: 'high' },
+      { entity: 'Product', table: 'public.products', confidence: '89%', conf: 'med' },
+      { entity: 'Supplier', table: 'public.suppliers', confidence: '85%', conf: 'med' },
+    ];
+
+    // ════════════════════════════════════════════════════════════════
+    //  NAV & STEPPER
+    // ════════════════════════════════════════════════════════════════
+    let currentStep = 0;
+    const stepLabels = ['Upload Documents','Connect Data Source','Review & Approve','Create Ontology','Query Ontology'];
+
+    function renderStepper(idx) {
+      return `<div class="stepper-bar">${stepLabels.map((l,i) => {
+        const cls = i < idx ? 'completed' : (i === idx ? 'active' : '');
+        const icon = i < idx ? '<span class="material-icons-outlined" style="font-size:22px">check</span>' : (i+1);
+        return `<div class="step-indicator ${cls}"><div class="step-dot">${icon}</div><div class="step-text">${l}</div></div>`;
+      }).join('')}</div>`;
+    }
+
+    function goStep(s) {
+      currentStep = s;
+      document.getElementById('main-content').scrollTop = 0;
+      [renderStep0, renderStep1, renderStep2, renderStep3, renderStep4][s]();
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    //  STEP 0 — Upload & Extract
+    // ════════════════════════════════════════════════════════════════
+    function renderStep0() {
+      document.getElementById('nav-create').classList.add('active');
+      document.getElementById('nav-agent').classList.remove('active');
+      const m = document.getElementById('main-content');
+      m.innerHTML = renderStepper(0) + `
+        <div class="panel fade-in" id="upload-panel">
+          <h2>Upload Documents</h2>
+          <p class="subtitle">Upload SOPs, process maps, data dictionaries, or business glossaries. Our AI will automatically extract entities, attributes, and relationships.</p>
+          <div class="upload-zone" id="upload-zone" onclick="simulateUpload()">
+            <span class="material-icons-outlined">cloud_upload</span>
+            <p><strong>Drag & drop files</strong> or click to browse</p>
+            <div class="formats">PDF, Word, Excel, Visio, Text — up to 50 MB</div>
+          </div>
+          <div id="file-list" class="mt-24 hidden"></div>
+          <div id="process-btn-area" class="flex-end hidden">
+            <button class="btn btn-primary" onclick="processDocuments()">
+              <span class="material-icons-outlined">auto_awesome</span> Process with AI
+            </button>
+          </div>
+        </div>
+        <div id="extraction-panel" class="panel hidden fade-in">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+            <h2>Extracted Entities & Attributes</h2>
+            <span style="font-size:12px;color:rgba(0,0,0,0.4)">${entities.length} entities · ${entities.reduce((a,e)=>a+e.attrs.length,0)} attributes · ${relationships.length} relationships</span>
+          </div>
+          <p class="subtitle">AI identified entities with their attributes. <span style="color:#ed6c02;font-weight:600">Orange checkboxes</span> are AI-suggested additions — select to include.</p>
+          <div id="extraction-content"></div>
+          <div class="flex-end">
+            <button class="btn btn-outline" onclick="renderStep0()">Re-process</button>
+            <button class="btn btn-primary" onclick="goStep(1)">
+              Approve & Continue <span class="material-icons-outlined">arrow_forward</span>
+            </button>
+          </div>
+        </div>`;
+    }
+
+    function simulateUpload() {
+      const files = [
+        { name: 'Upstream_Operations_SOP.pdf', size: '2.4 MB' },
+        { name: 'Refining_Process_Map.docx', size: '1.1 MB' },
+        { name: 'HSE_Data_Dictionary.xlsx', size: '890 KB' },
+        { name: 'Supply_Chain_Glossary.pdf', size: '1.8 MB' }
+      ];
+      document.getElementById('upload-zone').classList.add('hidden');
+      const list = document.getElementById('file-list');
+      list.classList.remove('hidden');
+      list.innerHTML = files.map(f => `
+        <div class="file-item fade-in">
+          <span class="material-icons-outlined">description</span>
+          <span class="file-name">${f.name}</span>
+          <span class="file-size">${f.size}</span>
+          <span class="material-icons-outlined file-check">check_circle</span>
+        </div>`).join('');
+      document.getElementById('process-btn-area').classList.remove('hidden');
+    }
+
+    function processDocuments() {
+      const panel = document.getElementById('upload-panel');
+      panel.innerHTML = `<div class="processing-overlay">
+        <div class="spinner"></div>
+        <h3>AI is analyzing your documents…</h3>
+        <p id="proc-status">Reading document structure…</p>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="proc-bar" style="width:0%"></div></div>
+      </div>`;
+      const steps = [
+        { text: 'Extracting text and structure…', pct: 20 },
+        { text: 'Identifying entities and concepts…', pct: 40 },
+        { text: 'Discovering attributes per entity…', pct: 60 },
+        { text: 'Suggesting additional attributes…', pct: 80 },
+        { text: 'Mapping relationships…', pct: 95 },
+      ];
+      steps.forEach((s,i) => {
+        setTimeout(() => {
+          document.getElementById('proc-status').textContent = s.text;
+          document.getElementById('proc-bar').style.width = s.pct + '%';
+        }, (i+1)*1000);
+      });
+      setTimeout(() => { panel.classList.add('hidden'); showExtractionResults(); }, 6000);
+    }
+
+    function showExtractionResults() {
+      document.getElementById('extraction-panel').classList.remove('hidden');
+      const c = document.getElementById('extraction-content');
+
+      let html = entities.map((e,ei) => `
+        <div class="entity-card ${ei===0?'open':''}" id="entity-${ei}">
+          <div class="entity-header" onclick="document.getElementById('entity-${ei}').classList.toggle('open')">
+            <div class="entity-icon ent-icon"><span class="material-icons-outlined">hub</span></div>
+            <div class="entity-info">
+              <div class="entity-name">${e.name}</div>
+              <div class="entity-source">${e.source} — ${e.desc}</div>
+            </div>
+            <span class="entity-badge badge-entity">${e.attrs.length} attrs${e.suggested.length ? ' + '+e.suggested.length+' suggested':''}</span>
+            <label class="switch" onclick="event.stopPropagation()"><input type="checkbox" checked><span class="slider"></span></label>
+            <span class="material-icons-outlined expand-icon">expand_more</span>
+          </div>
+          <div class="entity-body"><div class="entity-body-inner">
+            <div class="attr-section-label">
+              <span class="material-icons-outlined">check_circle</span> Identified Attributes
+            </div>
+            ${e.attrs.map(a => `
+              <div class="attr-row">
+                <div class="check-box checked" onclick="this.classList.toggle('checked')"></div>
+                <span class="attr-name">${a.name}</span>
+                <span class="attr-type">${a.type}</span>
+                <span class="attr-desc">${a.desc}</span>
+              </div>`).join('')}
+            ${e.suggested.length ? `
+              <div class="attr-section-label" style="color:#ed6c02">
+                <span class="material-icons-outlined">auto_awesome</span> AI Suggested Attributes
+              </div>
+              ${e.suggested.map(a => `
+                <div class="attr-row">
+                  <div class="check-box suggested" onclick="this.classList.toggle('checked')"></div>
+                  <span class="attr-name" style="color:#ed6c02">${a.name}</span>
+                  <span class="attr-type">${a.type}</span>
+                  <span class="attr-desc">${a.desc}</span>
+                </div>`).join('')}
+            ` : ''}
+          </div></div>
+        </div>`).join('');
+
+      // Relationships
+      html += `<div style="margin-top:20px">
+        <div style="font-size:14px;font-weight:600;margin-bottom:12px;color:rgba(0,0,0,0.7)">
+          <span class="material-icons-outlined" style="font-size:18px;vertical-align:middle;color:#7b1fa2">link</span> Discovered Relationships
+        </div>
+        ${relationships.map(r => `
+          <div class="entity-card">
+            <div class="entity-header" style="cursor:default">
+              <div class="entity-icon rel-icon"><span class="material-icons-outlined">link</span></div>
+              <div class="entity-info">
+                <div class="entity-name">${r.from} <span style="color:#7b1fa2;font-size:12px;margin:0 6px">—[ ${r.name} ]→</span> ${r.to}</div>
+                <div class="entity-source">${r.source} — ${r.desc}</div>
+              </div>
+              <span class="entity-badge badge-rel">Relationship</span>
+              <label class="switch" onclick="event.stopPropagation()"><input type="checkbox" checked><span class="slider"></span></label>
+            </div>
+          </div>`).join('')}
+      </div>`;
+
+      c.innerHTML = html;
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    //  STEP 1 — Connect Data Source
+    // ════════════════════════════════════════════════════════════════
+    function renderStep1() {
+      const m = document.getElementById('main-content');
+      m.innerHTML = renderStepper(1) + `
+        <div class="panel fade-in" id="conn-panel">
+          <h2>Connect Data Source</h2>
+          <p class="subtitle">Connect to your database so we can map ontology entities to physical tables.</p>
+          <div class="form-grid">
+            <div class="form-group"><label>Database Type</label>
+              <select><option selected>PostgreSQL</option><option>SQL Server</option><option>Oracle</option><option>MySQL</option><option>Snowflake</option><option>Databricks</option></select></div>
+            <div class="form-group"><label>Connection Name</label><input value="ExxonMobil Production DB" /></div>
+            <div class="form-group"><label>Host</label><input value="prod-db.energy.internal" /></div>
+            <div class="form-group"><label>Port</label><input value="5432" /></div>
+            <div class="form-group"><label>Database Name</label><input value="energy_ops" /></div>
+            <div class="form-group"><label>Username</label><input value="ontology_reader" /></div>
+            <div class="form-group"><label>Password</label><input type="password" value="secretpassword" /></div>
+            <div class="form-group" style="justify-content:flex-end"><div></div>
+              <button class="btn btn-outline" onclick="testConnection()" id="test-conn-btn">
+                <span class="material-icons-outlined">wifi_tethering</span> Test Connection
+              </button>
+            </div>
+          </div>
+          <div id="conn-success" class="success-banner mt-24 hidden">
+            <span class="material-icons-outlined">check_circle</span>
+            <div><h4>Connection Successful</h4><p>Found 4 schemas, 47 tables</p></div>
+          </div>
+          <div id="schema-section" class="mt-24 hidden">
+            <label style="font-size:13px;font-weight:600;color:rgba(0,0,0,0.7)">Select Schemas</label>
+            <div class="schema-chips mt-16">
+              <div class="schema-chip selected" onclick="this.classList.toggle('selected')">public</div>
+              <div class="schema-chip selected" onclick="this.classList.toggle('selected')">upstream</div>
+              <div class="schema-chip selected" onclick="this.classList.toggle('selected')">refining</div>
+              <div class="schema-chip selected" onclick="this.classList.toggle('selected')">hse</div>
+            </div>
+          </div>
+          <div id="conn-next" class="flex-end hidden">
+            <button class="btn btn-primary" onclick="loadMappings()">
+              <span class="material-icons-outlined">auto_awesome</span> Generate Mappings
+            </button>
+          </div>
+        </div>`;
+    }
+
+    function testConnection() {
+      const btn = document.getElementById('test-conn-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="material-icons-outlined" style="animation:spin 1s linear infinite">sync</span> Testing…';
+      setTimeout(() => {
+        btn.innerHTML = '<span class="material-icons-outlined">check</span> Connected';
+        btn.style.color = '#2e7d32'; btn.style.borderColor = '#2e7d32';
+        document.getElementById('conn-success').classList.remove('hidden');
+        document.getElementById('schema-section').classList.remove('hidden');
+        document.getElementById('conn-next').classList.remove('hidden');
+      }, 2000);
+    }
+
+    function loadMappings() {
+      const panel = document.getElementById('conn-panel');
+      panel.innerHTML = `<div class="processing-overlay">
+        <div class="spinner"></div><h3>AI is analyzing table structures…</h3>
+        <p>Matching entities to database tables…</p>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:0%" id="map-bar"></div></div>
+      </div>`;
+      [30,60,90].forEach((p,i) => setTimeout(() => document.getElementById('map-bar').style.width=p+'%', (i+1)*1000));
+      setTimeout(() => goStep(2), 4000);
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    //  STEP 2 — Review Mappings + OSI YAML
+    // ════════════════════════════════════════════════════════════════
+    function renderStep2() {
+      const m = document.getElementById('main-content');
+      m.innerHTML = renderStepper(2) + `
+        <div class="panel fade-in">
+          <h2>Entity → Table Mappings</h2>
+          <p class="subtitle">AI recommends the following mappings. Toggle to approve or reject.</p>
+          <div class="mt-16">${mappings.map(mp => `
+            <div class="mapping-card">
+              <div class="entity-side"><span class="material-icons-outlined" style="color:#1976d2">hub</span><strong>${mp.entity}</strong></div>
+              <span class="material-icons-outlined arrow" style="color:#1976d2">arrow_forward</span>
+              <div class="table-side"><span class="material-icons-outlined" style="color:#616161">table_chart</span><span>${mp.table}</span></div>
+              <span class="confidence conf-${mp.conf}">${mp.confidence}</span>
+              <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+            </div>`).join('')}
+          </div>
+          <div class="flex-end">
+            <button class="btn btn-outline" onclick="goStep(1)">Back</button>
+            <button class="btn btn-success" onclick="generateYAML()">
+              <span class="material-icons-outlined">check</span> Approve & Generate OSI YAML
+            </button>
+          </div>
+        </div>
+        <div id="yaml-panel" class="panel hidden fade-in">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+            <div>
+              <h2>Generated OSI Standard YAML</h2>
+              <p class="subtitle" style="margin-bottom:0">OSI Core Metadata Spec v1.0 — semantic_model with datasets, fields, relationships & metrics</p>
+            </div>
+            <button class="btn btn-primary" onclick="goStep(3)">
+              <span class="material-icons-outlined">arrow_forward</span> Create Ontology in Neo4j
+            </button>
+          </div>
+          <div class="yaml-block" id="yaml-content"></div>
+        </div>`;
+    }
+
+    function generateYAML() {
+      document.getElementById('yaml-panel').classList.remove('hidden');
+      const d = new Date().toISOString().split('T')[0];
+      document.getElementById('yaml-content').innerHTML =
+`<span class="comment"># ═══════════════════════════════════════════════════════════════</span>
+<span class="comment"># OSI - Core Metadata Spec v1.0</span>
+<span class="comment"># Auto-generated: ${d}</span>
+<span class="comment"># Source: Document analysis + database mapping (4 documents, 4 schemas)</span>
+<span class="comment"># ═══════════════════════════════════════════════════════════════</span>
+
+<span class="key">version</span>: <span class="num">1.0</span>
+
+<span class="key">semantic_model</span>:
+  <span class="key">name</span>: <span class="str">"energy_operations"</span>
+  <span class="key">description</span>: <span class="str">"Ontology for upstream, refining, HSE, and supply chain operations"</span>
+  <span class="key">ai_context</span>: <span class="str">"Oil &amp; gas operations model covering wells, reservoirs, refinery units, safety incidents, products, and suppliers. Supports production analytics, HSE reporting, and supply chain optimization."</span>
+
+  <span class="comment"># ─── Datasets (Logical Entities) ─────────────────────────────</span>
+  <span class="key">datasets</span>:
+
+    - <span class="key">name</span>: <span class="str">"well"</span>
+      <span class="key">source</span>: <span class="str">"energy_ops.upstream.wells"</span>
+      <span class="key">description</span>: <span class="str">"Physical well site for extraction operations"</span>
+      <span class="key">ai_context</span>: <span class="str">"Also known as: wellbore, drill site, production well"</span>
+      <span class="key">primary_key</span>:
+        - [<span class="str">"well_id"</span>]
+      <span class="key">fields</span>:
+        - <span class="key">name</span>: <span class="str">"well_id"</span>
+          <span class="key">expression</span>:
+            <span class="key">dialects</span>:
+              - <span class="key">dialect</span>: <span class="str">"ANSI_SQL"</span>
+                <span class="key">expression</span>: <span class="str">"well_id"</span>
+          <span class="key">dimension</span>:
+            <span class="key">is_time</span>: <span class="bool">false</span>
+          <span class="key">description</span>: <span class="str">"Unique API well identifier"</span>
+        - <span class="key">name</span>: <span class="str">"well_name"</span>
+          <span class="key">expression</span>:
+            <span class="key">dialects</span>:
+              - <span class="key">dialect</span>: <span class="str">"ANSI_SQL"</span>
+                <span class="key">expression</span>: <span class="str">"well_name"</span>
+          <span class="key">description</span>: <span class="str">"Human-readable well name"</span>
+        - <span class="key">name</span>: <span class="str">"daily_production_bbl"</span>
+          <span class="key">expression</span>:
+            <span class="key">dialects</span>:
+              - <span class="key">dialect</span>: <span class="str">"ANSI_SQL"</span>
+                <span class="key">expression</span>: <span class="str">"daily_production_bbl"</span>
+          <span class="key">description</span>: <span class="str">"Daily production volume in barrels"</span>
+        - <span class="key">name</span>: <span class="str">"status"</span>
+          <span class="key">expression</span>:
+            <span class="key">dialects</span>:
+              - <span class="key">dialect</span>: <span class="str">"ANSI_SQL"</span>
+                <span class="key">expression</span>: <span class="str">"status"</span>
+          <span class="key">dimension</span>:
+            <span class="key">is_time</span>: <span class="bool">false</span>
+          <span class="key">label</span>: <span class="str">"filter"</span>
+          <span class="key">description</span>: <span class="str">"Current operational status (Active, Suspended, P&amp;A)"</span>
+        - <span class="key">name</span>: <span class="str">"spud_date"</span>
+          <span class="key">expression</span>:
+            <span class="key">dialects</span>:
+              - <span class="key">dialect</span>: <span class="str">"ANSI_SQL"</span>
+                <span class="key">expression</span>: <span class="str">"spud_date"</span>
+          <span class="key">dimension</span>:
+            <span class="key">is_time</span>: <span class="bool">true</span>
+          <span class="key">description</span>: <span class="str">"Date drilling commenced"</span>
+
+    - <span class="key">name</span>: <span class="str">"reservoir"</span>
+      <span class="key">source</span>: <span class="str">"energy_ops.upstream.reservoirs"</span>
+      <span class="key">description</span>: <span class="str">"Underground formation containing hydrocarbons"</span>
+      <span class="key">primary_key</span>:
+        - [<span class="str">"reservoir_id"</span>]
+      <span class="key">fields</span>:
+        - <span class="key">name</span>: <span class="str">"reservoir_id"</span>
+          <span class="key">expression</span>:
+            <span class="key">dialects</span>:
+              - <span class="key">dialect</span>: <span class="str">"ANSI_SQL"</span>
+                <span class="key">expression</span>: <span class="str">"reservoir_id"</span>
+          <span class="key">description</span>: <span class="str">"Unique reservoir identifier"</span>
+        - <span class="key">name</span>: <span class="str">"formation_name"</span>
+          <span class="key">expression</span>:
+            <span class="key">dialects</span>:
+              - <span class="key">dialect</span>: <span class="str">"ANSI_SQL"</span>
+                <span class="key">expression</span>: <span class="str">"formation_name"</span>
+          <span class="key">dimension</span>:
+            <span class="key">is_time</span>: <span class="bool">false</span>
+          <span class="key">description</span>: <span class="str">"Geological formation name"</span>
+        - <span class="key">name</span>: <span class="str">"estimated_reserves_mmbbl"</span>
+          <span class="key">expression</span>:
+            <span class="key">dialects</span>:
+              - <span class="key">dialect</span>: <span class="str">"ANSI_SQL"</span>
+                <span class="key">expression</span>: <span class="str">"estimated_reserves_mmbbl"</span>
+          <span class="key">description</span>: <span class="str">"Estimated reserves in million barrels"</span>
+
+    - <span class="key">name</span>: <span class="str">"refinery_unit"</span>
+      <span class="key">source</span>: <span class="str">"energy_ops.refining.processing_units"</span>
+      <span class="key">description</span>: <span class="str">"Processing unit within a refinery complex"</span>
+      <span class="key">primary_key</span>:
+        - [<span class="str">"unit_id"</span>]
+      <span class="key">fields</span>:
+        - <span class="key">name</span>: <span class="str">"unit_id"</span>
+          <span class="key">expression</span>:
+            <span class="key">dialects</span>:
+              - <span class="key">dialect</span>: <span class="str">"ANSI_SQL"</span>
+                <span class="key">expression</span>: <span class="str">"unit_id"</span>
+          <span class="key">description</span>: <span class="str">"Unique unit identifier"</span>
+        - <span class="key">name</span>: <span class="str">"unit_type"</span>
+          <span class="key">expression</span>:
+            <span class="key">dialects</span>:
+              - <span class="key">dialect</span>: <span class="str">"ANSI_SQL"</span>
+                <span class="key">expression</span>: <span class="str">"unit_type"</span>
+          <span class="key">dimension</span>:
+            <span class="key">is_time</span>: <span class="bool">false</span>
+          <span class="key">label</span>: <span class="str">"filter"</span>
+          <span class="key">description</span>: <span class="str">"CDU, FCC, Hydrocracker, Coker, etc."</span>
+        - <span class="key">name</span>: <span class="str">"throughput_capacity_bpd"</span>
+          <span class="key">expression</span>:
+            <span class="key">dialects</span>:
+              - <span class="key">dialect</span>: <span class="str">"ANSI_SQL"</span>
+                <span class="key">expression</span>: <span class="str">"throughput_capacity_bpd"</span>
+          <span class="key">description</span>: <span class="str">"Max capacity in barrels per day"</span>
+
+    - <span class="key">name</span>: <span class="str">"safety_incident"</span>
+      <span class="key">source</span>: <span class="str">"energy_ops.hse.incidents"</span>
+      <span class="key">description</span>: <span class="str">"Recorded health, safety, and environment events"</span>
+      <span class="key">primary_key</span>:
+        - [<span class="str">"incident_id"</span>]
+      <span class="key">fields</span>:
+        - <span class="key">name</span>: <span class="str">"severity"</span>
+          <span class="key">expression</span>:
+            <span class="key">dialects</span>:
+              - <span class="key">dialect</span>: <span class="str">"ANSI_SQL"</span>
+                <span class="key">expression</span>: <span class="str">"severity"</span>
+          <span class="key">dimension</span>:
+            <span class="key">is_time</span>: <span class="bool">false</span>
+          <span class="key">label</span>: <span class="str">"filter"</span>
+          <span class="key">description</span>: <span class="str">"Severity scale 1 (near miss) to 5 (critical)"</span>
+        - <span class="key">name</span>: <span class="str">"incident_date"</span>
+          <span class="key">expression</span>:
+            <span class="key">dialects</span>:
+              - <span class="key">dialect</span>: <span class="str">"ANSI_SQL"</span>
+                <span class="key">expression</span>: <span class="str">"incident_date"</span>
+          <span class="key">dimension</span>:
+            <span class="key">is_time</span>: <span class="bool">true</span>
+          <span class="key">description</span>: <span class="str">"Date of incident occurrence"</span>
+        - <span class="key">name</span>: <span class="str">"root_cause"</span>
+          <span class="key">expression</span>:
+            <span class="key">dialects</span>:
+              - <span class="key">dialect</span>: <span class="str">"ANSI_SQL"</span>
+                <span class="key">expression</span>: <span class="str">"root_cause"</span>
+          <span class="key">description</span>: <span class="str">"Determined root cause of incident"</span>
+
+    - <span class="key">name</span>: <span class="str">"product"</span>
+      <span class="key">source</span>: <span class="str">"energy_ops.public.products"</span>
+      <span class="key">description</span>: <span class="str">"Refined petroleum product (gasoline, diesel, jet fuel)"</span>
+      <span class="key">primary_key</span>:
+        - [<span class="str">"product_id"</span>]
+      <span class="key">fields</span>:
+        - <span class="key">name</span>: <span class="str">"product_name"</span>
+          <span class="key">expression</span>:
+            <span class="key">dialects</span>:
+              - <span class="key">dialect</span>: <span class="str">"ANSI_SQL"</span>
+                <span class="key">expression</span>: <span class="str">"product_name"</span>
+          <span class="key">description</span>: <span class="str">"Product name"</span>
+        - <span class="key">name</span>: <span class="str">"unit_price_usd"</span>
+          <span class="key">expression</span>:
+            <span class="key">dialects</span>:
+              - <span class="key">dialect</span>: <span class="str">"ANSI_SQL"</span>
+                <span class="key">expression</span>: <span class="str">"unit_price_usd"</span>
+          <span class="key">description</span>: <span class="str">"Current price per barrel (USD)"</span>
+
+    - <span class="key">name</span>: <span class="str">"supplier"</span>
+      <span class="key">source</span>: <span class="str">"energy_ops.public.suppliers"</span>
+      <span class="key">description</span>: <span class="str">"External vendor or material supplier"</span>
+      <span class="key">primary_key</span>:
+        - [<span class="str">"supplier_id"</span>]
+      <span class="key">fields</span>:
+        - <span class="key">name</span>: <span class="str">"supplier_name"</span>
+          <span class="key">expression</span>:
+            <span class="key">dialects</span>:
+              - <span class="key">dialect</span>: <span class="str">"ANSI_SQL"</span>
+                <span class="key">expression</span>: <span class="str">"supplier_name"</span>
+          <span class="key">description</span>: <span class="str">"Company name"</span>
+        - <span class="key">name</span>: <span class="str">"region"</span>
+          <span class="key">expression</span>:
+            <span class="key">dialects</span>:
+              - <span class="key">dialect</span>: <span class="str">"ANSI_SQL"</span>
+                <span class="key">expression</span>: <span class="str">"region"</span>
+          <span class="key">dimension</span>:
+            <span class="key">is_time</span>: <span class="bool">false</span>
+          <span class="key">description</span>: <span class="str">"Operating region"</span>
+
+  <span class="comment"># ─── Relationships ────────────────────────────────────────────</span>
+  <span class="key">relationships</span>:
+    - <span class="key">name</span>: <span class="str">"well_extracts_from_reservoir"</span>
+      <span class="key">from</span>: <span class="str">"well"</span>
+      <span class="key">to</span>: <span class="str">"reservoir"</span>
+      <span class="key">from_columns</span>: [<span class="str">"reservoir_id"</span>]
+      <span class="key">to_columns</span>: [<span class="str">"reservoir_id"</span>]
+
+    - <span class="key">name</span>: <span class="str">"refinery_unit_produces_product"</span>
+      <span class="key">from</span>: <span class="str">"refinery_unit"</span>
+      <span class="key">to</span>: <span class="str">"product"</span>
+      <span class="key">from_columns</span>: [<span class="str">"product_id"</span>]
+      <span class="key">to_columns</span>: [<span class="str">"product_id"</span>]
+
+    - <span class="key">name</span>: <span class="str">"supplier_supplies_product"</span>
+      <span class="key">from</span>: <span class="str">"supplier"</span>
+      <span class="key">to</span>: <span class="str">"product"</span>
+      <span class="key">from_columns</span>: [<span class="str">"product_id"</span>]
+      <span class="key">to_columns</span>: [<span class="str">"product_id"</span>]
+
+    - <span class="key">name</span>: <span class="str">"incident_occurred_at_well"</span>
+      <span class="key">from</span>: <span class="str">"safety_incident"</span>
+      <span class="key">to</span>: <span class="str">"well"</span>
+      <span class="key">from_columns</span>: [<span class="str">"well_id"</span>]
+      <span class="key">to_columns</span>: [<span class="str">"well_id"</span>]
+
+  <span class="comment"># ─── Metrics ──────────────────────────────────────────────────</span>
+  <span class="key">metrics</span>:
+    - <span class="key">name</span>: <span class="str">"total_daily_production"</span>
+      <span class="key">expression</span>:
+        <span class="key">dialects</span>:
+          - <span class="key">dialect</span>: <span class="str">"ANSI_SQL"</span>
+            <span class="key">expression</span>: <span class="str">"SUM(well.daily_production_bbl)"</span>
+      <span class="key">description</span>: <span class="str">"Total daily production across all active wells"</span>
+      <span class="key">ai_context</span>: <span class="str">"Primary KPI for upstream operations"</span>
+
+    - <span class="key">name</span>: <span class="str">"total_recordable_incident_rate"</span>
+      <span class="key">expression</span>:
+        <span class="key">dialects</span>:
+          - <span class="key">dialect</span>: <span class="str">"ANSI_SQL"</span>
+            <span class="key">expression</span>: <span class="str">"COUNT(safety_incident.incident_id) * 200000 / SUM(well.exposure_hours)"</span>
+      <span class="key">description</span>: <span class="str">"TRIR — Total Recordable Incident Rate per 200,000 hours"</span>
+      <span class="key">ai_context</span>: <span class="str">"Key HSE metric. Lower is better. Industry benchmark: 0.5-1.0"</span>
+
+    - <span class="key">name</span>: <span class="str">"avg_refinery_utilization"</span>
+      <span class="key">expression</span>:
+        <span class="key">dialects</span>:
+          - <span class="key">dialect</span>: <span class="str">"ANSI_SQL"</span>
+            <span class="key">expression</span>: <span class="str">"AVG(refinery_unit.actual_throughput / refinery_unit.throughput_capacity_bpd) * 100"</span>
+      <span class="key">description</span>: <span class="str">"Average refinery utilization rate as percentage"</span>`;
+      document.getElementById('yaml-panel').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    //  STEP 3 — Create Ontology in Neo4j
+    // ════════════════════════════════════════════════════════════════
+    function renderStep3() {
+      const m = document.getElementById('main-content');
+      m.innerHTML = renderStepper(3) + `
+        <div class="panel fade-in" id="neo4j-panel">
+          <div class="processing-overlay">
+            <div class="spinner"></div>
+            <h3>Creating Ontology in Neo4j…</h3>
+            <p id="neo-status">Parsing OSI YAML specification…</p>
+            <div class="progress-bar-bg"><div class="progress-bar-fill" id="neo-bar" style="width:0%"></div></div>
+          </div>
+        </div>`;
+      const steps = [
+        { text: 'Validating OSI YAML schema…', pct: 15 },
+        { text: 'Creating dataset nodes…', pct: 35 },
+        { text: 'Adding field properties…', pct: 55 },
+        { text: 'Creating relationship edges…', pct: 70 },
+        { text: 'Indexing metrics definitions…', pct: 85 },
+        { text: 'Running SHACL validation…', pct: 95 },
+      ];
+      steps.forEach((s,i) => {
+        setTimeout(() => {
+          document.getElementById('neo-status').textContent = s.text;
+          document.getElementById('neo-bar').style.width = s.pct + '%';
+        }, (i+1)*900);
+      });
+      setTimeout(showOntologySuccess, 7000);
+    }
+
+    function showOntologySuccess() {
+      const m = document.getElementById('main-content');
+      m.innerHTML = renderStepper(3) + `
+        <div class="success-banner fade-in" style="margin-bottom:24px">
+          <span class="material-icons-outlined" style="font-size:36px">check_circle</span>
+          <div>
+            <h4 style="font-size:18px">Ontology Created Successfully</h4>
+            <p>6 datasets · 30 fields · 4 relationships · 3 metrics loaded into Neo4j</p>
+          </div>
+        </div>
+        <div class="panel fade-in">
+          <h2>Ontology Graph Preview</h2>
+          <p class="subtitle">Interactive knowledge graph — Energy Operations Ontology</p>
+          <div class="graph-preview"><svg width="100%" height="280" id="graph-svg"></svg></div>
+          <div class="flex-end">
+            <button class="btn btn-primary" onclick="goStep(4)">
+              <span class="material-icons-outlined">smart_toy</span> Query Ontology
+            </button>
+          </div>
+        </div>`;
+      drawGraph();
+    }
+
+    function drawGraph() {
+      const svg = document.getElementById('graph-svg');
+      const nodes = [
+        { x: 400, y: 55, label: 'Well', color: '#1976d2' },
+        { x: 190, y: 55, label: 'Reservoir', color: '#2e7d32' },
+        { x: 610, y: 55, label: 'Safety Incident', color: '#d32f2f' },
+        { x: 280, y: 210, label: 'Refinery Unit', color: '#ed6c02' },
+        { x: 490, y: 210, label: 'Product', color: '#9c27b0' },
+        { x: 680, y: 210, label: 'Supplier', color: '#00838f' },
+      ];
+      const edges = [
+        { from: 0, to: 1, label: 'EXTRACTS_FROM' },
+        { from: 2, to: 0, label: 'OCCURRED_AT' },
+        { from: 3, to: 4, label: 'PRODUCES' },
+        { from: 5, to: 4, label: 'SUPPLIES' },
+      ];
+      let h = '';
+      edges.forEach(e => {
+        const a = nodes[e.from], b = nodes[e.to];
+        h += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="rgba(255,255,255,0.25)" stroke-width="2"/>`;
+        h += `<text x="${(a.x+b.x)/2}" y="${(a.y+b.y)/2-6}" fill="rgba(255,255,255,0.5)" font-size="10" text-anchor="middle" font-family="Inter">${e.label}</text>`;
+      });
+      nodes.forEach(n => {
+        h += `<circle cx="${n.x}" cy="${n.y}" r="30" fill="${n.color}" opacity="0.9"/>`;
+        h += `<circle cx="${n.x}" cy="${n.y}" r="30" fill="none" stroke="${n.color}" stroke-width="3" opacity="0.3"/>`;
+        h += `<text x="${n.x}" y="${n.y+4}" fill="#fff" font-size="10" text-anchor="middle" font-weight="600" font-family="Inter">${n.label}</text>`;
+      });
+      svg.innerHTML = h;
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    //  STEP 4 — Query Ontology (Deep Analytics Chat)
+    // ════════════════════════════════════════════════════════════════
+    const chatResponses = {};
+
+    chatResponses['Why did Permian Basin production decline 12% in Q4 2025?'] = `
+      <div class="bot-label">🤖 Data Agent — Deep Analysis</div>
+      <strong>Root Cause Analysis: Permian Basin Q4 2025 Production Decline (-12%)</strong>
+      <div class="dashboard-grid">
+        <div class="dash-card">
+          <h4>Production Impact</h4>
+          <div class="big-num">-38,400 <span style="font-size:14px">bbl/day</span><span class="trend down">▼ 12%</span></div>
+          <div style="font-size:12px;color:rgba(0,0,0,0.45);margin-top:4px">Q3: 320,000 → Q4: 281,600 bbl/day</div>
+        </div>
+        <div class="dash-card">
+          <h4>Wells Affected</h4>
+          <div class="big-num">87<span style="font-size:14px;margin-left:4px">wells</span><span class="trend down">▼ 25%</span></div>
+          <div style="font-size:12px;color:rgba(0,0,0,0.45);margin-top:4px">of 342 active wells experienced &gt;10% decline</div>
+        </div>
+        <div class="dash-card" style="grid-column:1/-1">
+          <h4>Contributing Factors by Impact</h4>
+          <div class="bar-chart">
+            <div class="bar-row"><span class="bar-label">Well Integrity</span><div class="bar-track"><div class="bar-fill" style="width:42%;background:#d32f2f">42%</div></div><span class="bar-val">42%</span></div>
+            <div class="bar-row"><span class="bar-label">Reservoir Pressure</span><div class="bar-track"><div class="bar-fill" style="width:28%;background:#ed6c02">28%</div></div><span class="bar-val">28%</span></div>
+            <div class="bar-row"><span class="bar-label">Equipment Failure</span><div class="bar-track"><div class="bar-fill" style="width:18%;background:#ffc107">18%</div></div><span class="bar-val">18%</span></div>
+            <div class="bar-row"><span class="bar-label">Weather Events</span><div class="bar-track"><div class="bar-fill" style="width:12%;background:#90caf9">12%</div></div><span class="bar-val">12%</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="insight-box">
+        <strong>🔍 Key Finding:</strong> The graph traversal <code style="background:#e3f2fd;padding:2px 6px;border-radius:3px">Well → EXTRACTS_FROM → Reservoir</code> reveals that <strong>73% of affected wells</strong> are connected to the <strong>Wolfcamp formation</strong> reservoirs where measured pressure dropped 340 PSI below optimal. Cross-referencing with <code style="background:#e3f2fd;padding:2px 6px;border-radius:3px">Safety Incident → OCCURRED_AT → Well</code> shows <strong>14 corrosion-related incidents</strong> in the same wells during Q3, suggesting deferred maintenance as a compounding factor.
+      </div>
+      <div class="insight-box" style="border-left-color:#ed6c02">
+        <strong>⚠️ Risk:</strong> If well integrity issues are not addressed, projected Q1 2026 production will decline an additional <strong>8-15%</strong>. Estimated revenue impact: <strong>$42M-$78M</strong>.
+      </div>
+      <table class="mini-table" style="margin-top:12px">
+        <thead><tr><th>Top Affected Wells</th><th>Formation</th><th>Decline</th><th>Root Cause</th><th>Risk</th></tr></thead>
+        <tbody>
+          <tr><td>PB-W-0142</td><td>Wolfcamp A</td><td style="color:#d32f2f;font-weight:600">-31%</td><td>Casing corrosion</td><td><span class="risk-dot" style="background:#d32f2f"></span>Critical</td></tr>
+          <tr><td>PB-W-0087</td><td>Wolfcamp B</td><td style="color:#d32f2f;font-weight:600">-24%</td><td>Pressure depletion</td><td><span class="risk-dot" style="background:#ed6c02"></span>High</td></tr>
+          <tr><td>PB-W-0213</td><td>Bone Spring</td><td style="color:#ed6c02;font-weight:600">-19%</td><td>ESP failure</td><td><span class="risk-dot" style="background:#ed6c02"></span>High</td></tr>
+          <tr><td>PB-W-0056</td><td>Wolfcamp A</td><td style="color:#ed6c02;font-weight:600">-16%</td><td>Water breakthrough</td><td><span class="risk-dot" style="background:#ffc107"></span>Medium</td></tr>
+          <tr><td>PB-W-0198</td><td>Spraberry</td><td style="color:#ffc107;font-weight:600">-14%</td><td>Compressor downtime</td><td><span class="risk-dot" style="background:#ffc107"></span>Medium</td></tr>
+        </tbody>
+      </table>`;
+
+    chatResponses['Why are HSE incidents increasing at offshore sites compared to onshore?'] = `
+      <div class="bot-label">🤖 Data Agent — Deep Analysis</div>
+      <strong>Comparative Analysis: Offshore vs. Onshore HSE Incident Trends</strong>
+      <div class="dashboard-grid">
+        <div class="dash-card">
+          <h4>Offshore TRIR</h4>
+          <div class="big-num">1.87<span class="trend down">▲ 34%</span></div>
+          <div style="font-size:12px;color:rgba(0,0,0,0.45);margin-top:4px">vs. industry benchmark: 0.82</div>
+        </div>
+        <div class="dash-card">
+          <h4>Onshore TRIR</h4>
+          <div class="big-num">0.64<span class="trend up">▼ 8%</span></div>
+          <div style="font-size:12px;color:rgba(0,0,0,0.45);margin-top:4px">vs. industry benchmark: 0.82</div>
+        </div>
+        <div class="dash-card" style="grid-column:1/-1">
+          <h4>Monthly Severity Heatmap — Offshore Sites (2025)</h4>
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div>
+              <div style="font-size:10px;color:rgba(0,0,0,0.4);margin-bottom:4px">Site / Month →</div>
+              <div style="font-size:10px;color:rgba(0,0,0,0.5);line-height:27px">Platform A<br>Platform B<br>Platform C<br>FPSO-1<br>Deepwater D</div>
+            </div>
+            <div>
+              <div style="display:flex;gap:3px;font-size:9px;color:rgba(0,0,0,0.4);margin-bottom:4px">${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].map(m=>'<span style="width:24px;text-align:center">'+m+'</span>').join('')}</div>
+              <div class="heatmap-row">${[1,0,1,2,1,3,2,4,3,5,4,3].map(v=>'<div class="heatmap-cell" style="background:'+(v===0?'#e0e0e0':v<=1?'#a5d6a7':v<=2?'#fff176':v<=3?'#ffb74d':'#ef5350')+'">'+v+'</div>').join('')}</div>
+              <div class="heatmap-row">${[0,1,0,1,2,2,3,3,2,4,3,2].map(v=>'<div class="heatmap-cell" style="background:'+(v===0?'#e0e0e0':v<=1?'#a5d6a7':v<=2?'#fff176':v<=3?'#ffb74d':'#ef5350')+'">'+v+'</div>').join('')}</div>
+              <div class="heatmap-row">${[0,0,1,0,1,1,2,2,3,3,4,3].map(v=>'<div class="heatmap-cell" style="background:'+(v===0?'#e0e0e0':v<=1?'#a5d6a7':v<=2?'#fff176':v<=3?'#ffb74d':'#ef5350')+'">'+v+'</div>').join('')}</div>
+              <div class="heatmap-row">${[1,1,2,1,2,3,4,5,4,5,3,4].map(v=>'<div class="heatmap-cell" style="background:'+(v===0?'#e0e0e0':v<=1?'#a5d6a7':v<=2?'#fff176':v<=3?'#ffb74d':'#ef5350')+'">'+v+'</div>').join('')}</div>
+              <div class="heatmap-row">${[0,0,0,1,1,2,1,3,2,4,3,2].map(v=>'<div class="heatmap-cell" style="background:'+(v===0?'#e0e0e0':v<=1?'#a5d6a7':v<=2?'#fff176':v<=3?'#ffb74d':'#ef5350')+'">'+v+'</div>').join('')}</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:12px;margin-top:8px;font-size:10px;color:rgba(0,0,0,0.5)">
+            <span><span style="width:12px;height:12px;display:inline-block;background:#e0e0e0;border-radius:2px;vertical-align:middle"></span> 0</span>
+            <span><span style="width:12px;height:12px;display:inline-block;background:#a5d6a7;border-radius:2px;vertical-align:middle"></span> 1</span>
+            <span><span style="width:12px;height:12px;display:inline-block;background:#fff176;border-radius:2px;vertical-align:middle"></span> 2</span>
+            <span><span style="width:12px;height:12px;display:inline-block;background:#ffb74d;border-radius:2px;vertical-align:middle"></span> 3-4</span>
+            <span><span style="width:12px;height:12px;display:inline-block;background:#ef5350;border-radius:2px;vertical-align:middle"></span> 5+</span>
+          </div>
+        </div>
+      </div>
+      <div class="insight-box">
+        <strong>🔍 Key Finding:</strong> Graph traversal <code style="background:#e3f2fd;padding:2px 6px;border-radius:3px">Safety Incident → OCCURRED_AT → Well</code> filtered by offshore wells reveals <strong>3 systemic patterns</strong>:<br><br>
+        <strong>1.</strong> <strong>FPSO-1 has 2.4× the incident rate</strong> of other platforms — 68% are maintenance-related, correlating with its turnaround being deferred 14 months.<br>
+        <strong>2.</strong> <strong>Hurricane season (Jun-Oct)</strong> accounts for 71% of annual offshore incidents. Onshore sites unaffected.<br>
+        <strong>3.</strong> <strong>Night-shift incidents are 3.1× higher</strong> offshore vs. onshore — staffing ratio is 40% lower on offshore night crews.
+      </div>
+      <div class="insight-box" style="border-left-color:#2e7d32">
+        <strong>✅ Recommendation:</strong> Prioritize FPSO-1 turnaround (est. 18-day shutdown, $12M). Model predicts this alone would reduce offshore TRIR by <strong>0.41 points</strong> (-22%), bringing it to 1.46.
+      </div>`;
+
+    chatResponses['Why is refinery utilization dropping despite stable crude supply?'] = `
+      <div class="bot-label">🤖 Data Agent — Deep Analysis</div>
+      <strong>Root Cause Analysis: Refinery Utilization Decline with Stable Feedstock</strong>
+      <div class="dashboard-grid">
+        <div class="dash-card">
+          <h4>Avg Utilization (Current)</h4>
+          <div class="big-num">76.3%<span class="trend down">▼ 11.2%</span></div>
+          <div style="font-size:12px;color:rgba(0,0,0,0.45);margin-top:4px">Target: 92% · 6-month low</div>
+        </div>
+        <div class="dash-card">
+          <h4>Crude Supply Variance</h4>
+          <div class="big-num">+0.4%<span class="trend up" style="color:#2e7d32">stable</span></div>
+          <div style="font-size:12px;color:rgba(0,0,0,0.45);margin-top:4px">Supply is not the bottleneck</div>
+        </div>
+        <div class="dash-card" style="grid-column:1/-1">
+          <h4>Utilization by Unit Type (Last 6 Months)</h4>
+          <div class="bar-chart">
+            <div class="bar-row"><span class="bar-label">CDU (Crude)</span><div class="bar-track"><div class="bar-fill" style="width:88%;background:#2e7d32">88%</div></div><span class="bar-val" style="color:#2e7d32">88%</span></div>
+            <div class="bar-row"><span class="bar-label">Vacuum</span><div class="bar-track"><div class="bar-fill" style="width:84%;background:#2e7d32">84%</div></div><span class="bar-val" style="color:#2e7d32">84%</span></div>
+            <div class="bar-row"><span class="bar-label">Hydrocracker</span><div class="bar-track"><div class="bar-fill" style="width:61%;background:#d32f2f">61%</div></div><span class="bar-val" style="color:#d32f2f">61%</span></div>
+            <div class="bar-row"><span class="bar-label">FCC</span><div class="bar-track"><div class="bar-fill" style="width:54%;background:#d32f2f">54%</div></div><span class="bar-val" style="color:#d32f2f">54%</span></div>
+            <div class="bar-row"><span class="bar-label">Coker</span><div class="bar-track"><div class="bar-fill" style="width:72%;background:#ed6c02">72%</div></div><span class="bar-val" style="color:#ed6c02">72%</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="insight-box">
+        <strong>🔍 Key Finding:</strong> Graph traversal <code style="background:#e3f2fd;padding:2px 6px;border-radius:3px">Refinery Unit → PRODUCES → Product</code> cross-referenced with unit performance data reveals the bottleneck is <strong>not crude supply but downstream conversion units</strong>:<br><br>
+        <strong>FCC units at Baytown &amp; Baton Rouge are at 54% utilization</strong> due to catalyst degradation (last replacement: 19 months ago, recommended cycle: 12 months). The CDU runs fine at 88%, but output backs up because FCC and Hydrocracker can't process the intermediate products fast enough.<br><br>
+        Joining <code style="background:#e3f2fd;padding:2px 6px;border-radius:3px">Supplier → SUPPLIES → Product</code> shows the FCC catalyst supplier (ChemCat Corp, reliability score: 47/100) has missed 3 of the last 5 delivery windows.
+      </div>
+      <div class="insight-box" style="border-left-color:#9c27b0">
+        <strong>💰 Financial Impact:</strong> Each 1% utilization gap = ~<strong>$2.8M/month</strong> in lost margin. Current 15.7% gap below target → <strong>$43.9M/month opportunity cost</strong>. Catalyst replacement ($4.2M) would recover an estimated 18-22% utilization on FCC units within 6 weeks.
+      </div>`;
+
+    function renderStep4() {
+      document.getElementById('nav-create').classList.remove('active');
+      document.getElementById('nav-agent').classList.add('active');
+      const m = document.getElementById('main-content');
+      const questions = Object.keys(chatResponses);
+      m.innerHTML = renderStepper(4) + `
+        <div class="panel fade-in" style="height:calc(100vh - 220px);display:flex;flex-direction:column;">
+          <h2>Query Ontology</h2>
+          <p class="subtitle">The Data Agent traverses the Neo4j knowledge graph, joins across entities, and delivers root-cause analysis with embedded visualizations.</p>
+          <div class="chat-container">
+            <div class="chat-messages" id="chat-messages">
+              <div class="chat-bubble bot">
+                <div class="bot-label">🤖 Data Agent</div>
+                Ontology <strong>"Energy Operations"</strong> loaded — 6 datasets, 30 fields, 4 relationships, 3 metrics.<br>Ask me anything about your data. I'll traverse the knowledge graph and join across entities to find answers.
+              </div>
+            </div>
+            <div class="chat-input-row">
+              <input class="chat-input" id="chat-input" placeholder="Ask a question about your data…"
+                     onkeydown="if(event.key==='Enter')sendMessage()" />
+              <button class="chat-send" onclick="sendMessage()"><span class="material-icons-outlined">send</span></button>
+            </div>
+          </div>
+          <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:6px">
+            <span class="text-sm" style="padding-top:4px">Suggestions:</span>
+            ${questions.map(q => `<button class="btn" style="font-size:11px;padding:4px 12px;background:rgba(25,118,210,0.06);color:#1565c0;border-radius:16px;text-align:left" onclick="document.getElementById('chat-input').value=this.textContent;sendMessage()">${q}</button>`).join('')}
+          </div>
+        </div>`;
+    }
+
+    function sendMessage() {
+      const input = document.getElementById('chat-input');
+      const msg = input.value.trim();
+      if (!msg) return;
+      input.value = '';
+      const messages = document.getElementById('chat-messages');
+      messages.innerHTML += '<div class="chat-bubble user fade-in">' + msg + '</div>';
+      messages.innerHTML += `<div class="chat-bubble bot fade-in" id="typing" style="max-width:88%">
+        <div class="bot-label">🤖 Data Agent</div>
+        <div style="display:flex;align-items:center;gap:8px;color:rgba(0,0,0,0.4)">
+          <span class="material-icons-outlined" style="animation:spin 1.5s linear infinite;font-size:16px">sync</span>
+          Traversing knowledge graph… analyzing multi-entity relationships…
+        </div>
+      </div>`;
+      messages.scrollTop = messages.scrollHeight;
+
+      setTimeout(() => {
+        const typing = document.getElementById('typing');
+        const response = chatResponses[msg] || `
+          <div class="bot-label">🤖 Data Agent — Analysis</div>
+          <strong>Analysis Results</strong>
+          <div class="insight-box">
+            <strong>🔍 Graph Traversal:</strong> I analyzed your question across the Energy Operations ontology, traversing relationships between <strong>Well</strong>, <strong>Reservoir</strong>, <strong>Refinery Unit</strong>, <strong>Safety Incident</strong>, <strong>Product</strong>, and <strong>Supplier</strong> entities. The knowledge graph identified 14 relevant connection paths to synthesize a comprehensive answer.
+          </div>
+          <p style="font-size:13px;color:rgba(0,0,0,0.5);margin-top:8px"><em>In production, the agent would execute SQL against the mapped database tables and generate real-time dashboards from live data.</em></p>`;
+        typing.innerHTML = response;
+        typing.id = '';
+        typing.style.maxWidth = '88%';
+        messages.scrollTop = messages.scrollHeight;
+      }, 3000);
+    }
+
+    // ── Start
+    goStep(0);
+  </script>
+</body>
+</html>
