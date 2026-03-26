@@ -11,6 +11,7 @@ import {
 import * as log from '../output/logger.js';
 import { createSpinner } from '../output/spinner.js';
 import { loadEnvConfig } from '../config/env.js';
+import { convertWizard } from './convert-wizard.js';
 
 export async function modelWizard(): Promise<void> {
   const connections = listConnections();
@@ -237,6 +238,22 @@ export async function modelWizard(): Promise<void> {
     log.label('Tokens', `${tokensUsed.prompt} prompt / ${tokensUsed.completion} completion`);
     log.label('Time', `${elapsed}s`);
     log.label('Saved to', outputPath);
+
+    const { nextAction } = await inquirer.prompt([
+      {
+        type: 'list',
+        name: 'nextAction',
+        message: 'What next?',
+        choices: [
+          { name: 'Convert to Databricks / Snowflake format', value: 'convert' },
+          { name: 'Done (back to menu)', value: 'done' },
+        ],
+      },
+    ]);
+
+    if (nextAction === 'convert') {
+      await convertWizard(outputPath);
+    }
   } catch (err) {
     currentSpinner.fail(err instanceof Error ? err.message : 'Failed');
   }

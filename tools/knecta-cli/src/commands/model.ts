@@ -1,5 +1,5 @@
 import { Command } from 'commander';
-import { resolve } from 'node:path';
+import { resolve, dirname, basename } from 'node:path';
 import { existsSync, readFileSync, writeFileSync, readdirSync, unlinkSync } from 'node:fs';
 import inquirer from 'inquirer';
 import * as yaml from 'js-yaml';
@@ -11,6 +11,8 @@ import {
   listSchemas,
   listTables,
 } from '../services/discovery.service.js';
+import { convertToDatabricksMetricViews } from '../services/converter-databricks.service.js';
+import { convertToSnowflakeSemanticView } from '../services/converter-snowflake.service.js';
 import * as log from '../output/logger.js';
 import { createSpinner } from '../output/spinner.js';
 import { loadConfig } from '../config/store.js';
@@ -372,6 +374,84 @@ export function registerModelCommands(program: Command): void {
       }
       unlinkSync(filePath);
       log.success(`Deleted ${file}`);
+    });
+
+  cmd
+    .command('convert')
+    .argument('<file>', 'OSI model file path')
+    .description('Convert OSI model to Databricks Metric Views or Snowflake Semantic View')
+    .option(
+      '-t, --target <target>',
+      'Target platform (databricks, snowflake)',
+    )
+    .option('-o, --output <path>', 'Output path (directory for Databricks, file for Snowflake)')
+    .option('-d, --database <name>', 'Database name (required for Snowflake)')
+    .action(async (file: string, opts: { target?: string; output?: string; database?: string }) => {
+      const filePath = resolve(file);
+      if (!existsSync(filePath)) {
+        log.error(`File not found: ${filePath}`);
+        process.exitCode = 1;
+        return;
+      }
+
+      try {
+        const raw = readFileSync(filePath, 'utf-8');
+        const model = (filePath.endsWith('.yaml') || filePath.endsWith('.yml')
+          ? yaml.load(raw)
+          : JSON.parse(raw)) as Record<string, unknown>;
+
+        let target = opts.target;
+        if (!target) {
+          const answer = await inquirer.prompt([
+            {
+              type: 'list',
+              name: 'target',
+              message: 'Convert to which platform?',
+              choices: [
+                { name: 'Databricks Metric Views', value: 'databricks' },
+                { name: 'Snowflake Semantic View (Cortex Analyst)', value: 'snowflake' },
+              ],
+            },
+          ]);
+          target = answer.target;
+        }
+
+        if (target === 'databricks') {
+          const modelBase = basename(filePath, '.osi.yaml').replace('.osi.json', '');
+          const outDir = opts.output || resolve(dirname(filePath), `${modelBase}_databricks_metric_views`);
+          const files = convertToDatabricksMetricViews(model, outDir);
+          log.blank();
+          log.success(`Created ${files.length} Databricks Metric View file(s)`);
+          for (const f of files) {
+            log.info(`  ${f}`);
+          }
+        } else if (target === 'snowflake') {
+          let dbName = opts.database;
+          if (!dbName) {
+            const answer = await inquirer.prompt([
+              {
+                type: 'input',
+                name: 'database',
+                message: 'Snowflake database name (for base_table references):',
+                validate: (v: string) => v.trim().length > 0 || 'Required',
+              },
+            ]);
+            dbName = answer.database;
+          }
+          const modelBase = basename(filePath, '.osi.yaml').replace('.osi.json', '');
+          const outPath = opts.output || resolve(dirname(filePath), `${modelBase}_snowflake_semantic_view.yaml`);
+          const created = convertToSnowflakeSemanticView(model, outPath, dbName!);
+          log.blank();
+          log.success(`Created Snowflake Semantic View`);
+          log.info(`  ${created}`);
+        } else {
+          log.error(`Unknown target: ${target}. Use "databricks" or "snowflake".`);
+          process.exitCode = 1;
+        }
+      } catch (err) {
+        log.error(err instanceof Error ? err.message : 'Conversion failed');
+        process.exitCode = 1;
+      }
     });
 
   cmd

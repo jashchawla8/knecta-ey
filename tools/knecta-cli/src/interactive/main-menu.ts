@@ -3,6 +3,7 @@ import * as log from '../output/logger.js';
 import { connectionWizard } from './connection-wizard.js';
 import { discoveryWizard } from './discovery-wizard.js';
 import { modelWizard } from './model-wizard.js';
+import { convertWizard } from './convert-wizard.js';
 import { loadConfig, saveConfig } from '../config/store.js';
 import { CONFIG_KEYS, type ConfigKey } from '../types/index.js';
 
@@ -23,6 +24,7 @@ export async function mainMenu(): Promise<void> {
           { name: 'Manage Connections', value: 'connections' },
           { name: 'Discover Schema', value: 'discover' },
           { name: 'Generate Semantic Model', value: 'model' },
+          { name: 'Convert Model (Databricks / Snowflake)', value: 'convert' },
           { name: 'Configuration', value: 'config' },
           new inquirer.Separator(),
           { name: 'Exit', value: 'exit' },
@@ -39,6 +41,9 @@ export async function mainMenu(): Promise<void> {
         break;
       case 'model':
         await modelWizard();
+        break;
+      case 'convert':
+        await convertWizard();
         break;
       case 'config':
         await configWizard();
