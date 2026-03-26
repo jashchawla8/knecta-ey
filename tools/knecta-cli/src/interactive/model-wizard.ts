@@ -106,6 +106,7 @@ export async function modelWizard(): Promise<void> {
   if (env.openaiApiKey) availableProviders.push('openai');
   if (env.anthropicApiKey) availableProviders.push('anthropic');
   if (env.azureOpenaiApiKey) availableProviders.push('azure');
+  if (env.eyIncubatorApiKey) availableProviders.push('ey_incubator');
   if (availableProviders.length === 0) {
     log.error(
       'No LLM provider configured. Set OPENAI_API_KEY, ANTHROPIC_API_KEY, or AZURE_OPENAI_API_KEY.',

@@ -34,6 +34,25 @@ export function getChatModel(
         maxRetries: 3,
       });
     }
+    case 'ey_incubator': {
+      const apiKey = env.eyIncubatorApiKey;
+      if (!apiKey) throw new Error('EY_INCUBATOR_API_KEY not set');
+      const eyModel =
+        model || config.defaultModel || env.eyIncubatorModel || 'gpt-5';
+      const baseUrl =
+        env.eyIncubatorBaseUrl ||
+        `https://eyq-incubator.america.fabric.ey.com/eyq/us/api/openai/deployments/${eyModel}`;
+      return new ChatOpenAI({
+        openAIApiKey: apiKey,
+        modelName: eyModel,
+        temperature: 0,
+        maxRetries: 3,
+        configuration: {
+          baseURL: baseUrl,
+          defaultHeaders: { 'api-key': apiKey },
+        },
+      });
+    }
     case 'azure':
     case 'azure_openai': {
       const apiKey = env.azureOpenaiApiKey;
