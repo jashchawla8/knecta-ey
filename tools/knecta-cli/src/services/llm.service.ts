@@ -45,7 +45,6 @@ export function getChatModel(
       return new ChatOpenAI({
         openAIApiKey: apiKey,
         modelName: eyModel,
-        temperature: 0,
         maxRetries: 3,
         configuration: {
           apiKey,
