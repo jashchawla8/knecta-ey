@@ -53,6 +53,15 @@ export interface ColumnStatsResult {
   max?: unknown;
 }
 
+function ensureArray(val: unknown): string[] {
+  if (Array.isArray(val)) return val;
+  if (typeof val === 'string') {
+    const trimmed = val.replace(/^\{|\}$/g, '');
+    return trimmed ? trimmed.split(',').map((s) => s.replace(/^"|"$/g, '')) : [];
+  }
+  return [];
+}
+
 export async function listDatabases(
   conn: ConnectionConfig,
 ): Promise<DatabaseInfo[]> {
@@ -321,18 +330,18 @@ export async function listForeignKeys(
               constraint_name: string;
               from_schema: string;
               from_table: string;
-              from_columns: string[];
+              from_columns: unknown;
               to_schema: string;
               to_table: string;
-              to_columns: string[];
+              to_columns: unknown;
             }) => ({
               constraintName: r.constraint_name,
               fromSchema: r.from_schema,
               fromTable: r.from_table,
-              fromColumns: r.from_columns,
+              fromColumns: ensureArray(r.from_columns),
               toSchema: r.to_schema,
               toTable: r.to_table,
-              toColumns: r.to_columns,
+              toColumns: ensureArray(r.to_columns),
             }),
           );
         },
