@@ -48,6 +48,7 @@ export function getChatModel(
         temperature: 0,
         maxRetries: 3,
         configuration: {
+          apiKey,
           baseURL: baseUrl,
           defaultHeaders: { 'api-key': apiKey },
         },
