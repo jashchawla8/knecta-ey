@@ -4,6 +4,7 @@ import { registerConnectionCommands } from './commands/connection.js';
 import { registerDiscoverCommands } from './commands/discover.js';
 import { registerModelCommands } from './commands/model.js';
 import { registerConfigCommands } from './commands/config.js';
+import { mainMenu } from './interactive/main-menu.js';
 
 const require = createRequire(import.meta.url);
 const pkg = require('../package.json') as { version: string };
@@ -25,7 +26,10 @@ registerConfigCommands(program);
 const args = process.argv.slice(2);
 
 if (args.length === 0) {
-  program.help();
+  mainMenu().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
 } else {
   program.parse();
 }
