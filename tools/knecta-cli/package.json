@@ -1,0 +1,31 @@
+{
+  "name": "@knecta/cli",
+  "version": "0.1.0",
+  "description": "Knecta CLI — manage connections, discover schemas, generate semantic models",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "knecta": "./bin/knecta.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "start": "node bin/knecta.js",
+    "clean": "rimraf dist",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "chalk": "^5.3.0",
+    "commander": "^12.1.0",
+    "inquirer": "^9.2.23",
+    "ora": "^8.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "rimraf": "^5.0.7",
+    "typescript": "^5.4.5"
+  }
+}
