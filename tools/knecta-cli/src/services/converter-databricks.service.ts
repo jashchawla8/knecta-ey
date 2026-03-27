@@ -1,112 +1,271 @@
 import * as yaml from 'js-yaml';
 import { writeFileSync, mkdirSync, existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname } from 'node:path';
+import type { SourceMapping } from './source-remap.service.js';
 
-interface DatabricksMetricView {
-  version: string;
+interface DBXJoin {
+  name: string;
   source: string;
+  'on': string;
+  joins?: DBXJoin[];
+}
+
+interface DBXDimension {
+  name: string;
+  expr: string;
   comment?: string;
-  dimensions: Array<{ name: string; expr: string; comment?: string }>;
-  measures: Array<{ name: string; expr: string; comment?: string }>;
+}
+
+interface DBXMeasure {
+  name: string;
+  expr: string;
+  comment?: string;
+}
+
+export interface DatabricksConvertResult {
+  filePath: string;
+  primarySource: string;
+  joinCount: number;
+  dimensionCount: number;
+  measureCount: number;
 }
 
 /**
- * Convert an OSI semantic model into Databricks Metric View YAML files.
- * Produces one metric view per dataset (table).
+ * Convert an OSI semantic model into a single Databricks Metric View YAML
+ * with joins linking all datasets together.
+ *
+ * @param primaryDataset  The dataset name the user selected as the primary (fact) table
+ * @param sourceMappings  Remapped source paths for every dataset
  */
-export function convertToDatabricksMetricViews(
+export function convertToDatabricksMetricView(
   model: Record<string, unknown>,
-  outputDir: string,
-): string[] {
-  const modelDef = (model as { semantic_model: Array<Record<string, unknown>> })
-    .semantic_model?.[0];
-  if (!modelDef) throw new Error('Invalid OSI model');
-
+  outputPath: string,
+  primaryDataset: string,
+  sourceMappings: SourceMapping[],
+): DatabricksConvertResult {
+  const modelDef = getModelDef(model);
   const datasets = (modelDef.datasets || []) as Array<Record<string, unknown>>;
-  const metrics = (modelDef.metrics || []) as Array<Record<string, unknown>>;
-  const createdFiles: string[] = [];
+  const relationships = (modelDef.relationships || []) as Array<Record<string, unknown>>;
+  const osiMetrics = (modelDef.metrics || []) as Array<Record<string, unknown>>;
+  const modelDesc = modelDef.description as string | undefined;
 
-  if (!existsSync(outputDir)) {
-    mkdirSync(outputDir, { recursive: true });
-  }
+  const sourceMap = new Map(sourceMappings.map((m) => [m.datasetName, m.remappedSource]));
+  const dsMap = new Map(datasets.map((ds) => [ds.name as string, ds]));
 
-  for (const dataset of datasets) {
-    const dsName = dataset.name as string;
-    const source = dataset.source as string;
-    const fields = (dataset.fields || []) as Array<Record<string, unknown>>;
-    const description = dataset.description as string | undefined;
+  const primaryDs = dsMap.get(primaryDataset);
+  if (!primaryDs) throw new Error(`Primary dataset "${primaryDataset}" not found`);
+  const primarySource = sourceMap.get(primaryDataset) || (primaryDs.source as string);
 
-    const dimensions: DatabricksMetricView['dimensions'] = [];
-    const measures: DatabricksMetricView['measures'] = [];
+  const joinTree = buildJoinTree(primaryDataset, datasets, relationships, sourceMap);
+
+  const dimensions: DBXDimension[] = [];
+  const measures: DBXMeasure[] = [];
+
+  for (const ds of datasets) {
+    const dsName = ds.name as string;
+    const fields = (ds.fields || []) as Array<Record<string, unknown>>;
+    const alias = dsName === primaryDataset ? 'source' : dsName;
 
     for (const field of fields) {
       const fieldName = field.name as string;
-      const expr = extractExpression(field);
-      const dim = field.dimension as Record<string, unknown> | undefined;
-      const fieldDesc = field.description as string | undefined;
+      const rawExpr = extractExpression(field) || fieldName;
+      const label = humanLabel(field.label as string | undefined, fieldName);
+      const desc = field.description as string | undefined;
 
+      const qualifiedExpr = `${alias}.${rawExpr}`;
       dimensions.push({
-        name: humanLabel(field.label as string | undefined, fieldName),
-        expr: expr || fieldName,
-        ...(fieldDesc ? { comment: fieldDesc } : {}),
+        name: datasets.length > 1 ? `${dsLabel(ds)} - ${label}` : label,
+        expr: qualifiedExpr,
+        ...(desc ? { comment: desc } : {}),
       });
-
-      if (dim?.is_time) {
-        dimensions.push({
-          name: `${humanLabel(field.label as string | undefined, fieldName)} (Month)`,
-          expr: `DATE_TRUNC('MONTH', ${expr || fieldName})`,
-        });
-      }
     }
-
-    const datasetMetrics = metrics.filter((m) => {
-      const mExpr = extractMetricExpression(m);
-      return mExpr && mExpr.toLowerCase().includes(dsName.toLowerCase() + '.');
-    });
-
-    const perTableMetrics = findPerTableMetrics(metrics, dsName, source);
-
-    for (const metric of perTableMetrics) {
-      const mName = metric.name as string;
-      const mExpr = extractMetricExpression(metric);
-      const mDesc = metric.description as string | undefined;
-
-      if (mExpr) {
-        const localExpr = stripTablePrefix(mExpr, dsName, source);
-        measures.push({
-          name: humanLabel(undefined, mName),
-          expr: localExpr,
-          ...(mDesc ? { comment: mDesc } : {}),
-        });
-      }
-    }
-
-    if (measures.length === 0) {
-      addDefaultMeasure(measures);
-    }
-
-    const metricView: DatabricksMetricView = {
-      version: '1.1',
-      source,
-      ...(description ? { comment: description } : {}),
-      dimensions,
-      measures,
-    };
-
-    const yamlStr = yaml.dump(metricView, {
-      indent: 2,
-      lineWidth: 120,
-      noRefs: true,
-      quotingType: '"',
-    });
-
-    const filename = `${dsName.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_metric_view.yaml`;
-    const filePath = join(outputDir, filename);
-    writeFileSync(filePath, yamlStr, 'utf-8');
-    createdFiles.push(filePath);
   }
 
-  return createdFiles;
+  for (const metric of osiMetrics) {
+    const mName = metric.name as string;
+    const mExpr = extractMetricExpression(metric);
+    const mDesc = metric.description as string | undefined;
+    if (!mExpr) continue;
+
+    const remappedExpr = remapMetricExpression(mExpr, datasets, primaryDataset);
+    measures.push({
+      name: humanLabel(metric.label as string | undefined, mName),
+      expr: remappedExpr,
+      ...(mDesc ? { comment: mDesc } : {}),
+    });
+  }
+
+  if (measures.length === 0) {
+    measures.push({ name: 'Row count', expr: 'COUNT(*)', comment: 'Total number of records' });
+  }
+
+  const metricView: Record<string, unknown> = {
+    version: '1.1',
+    source: primarySource,
+    ...(modelDesc ? { comment: modelDesc } : {}),
+  };
+
+  if (joinTree.length > 0) {
+    metricView.joins = joinTree;
+  }
+
+  metricView.dimensions = dimensions;
+  metricView.measures = measures;
+
+  const dir = dirname(outputPath);
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+
+  const yamlStr = yaml.dump(metricView, {
+    indent: 2,
+    lineWidth: 120,
+    noRefs: true,
+    quotingType: '"',
+  });
+
+  writeFileSync(outputPath, yamlStr, 'utf-8');
+
+  return {
+    filePath: outputPath,
+    primarySource,
+    joinCount: joinTree.length,
+    dimensionCount: dimensions.length,
+    measureCount: measures.length,
+  };
+}
+
+// ── Join Tree Builder ────────────────────────────────────────────────────────
+
+function buildJoinTree(
+  rootDataset: string,
+  datasets: Array<Record<string, unknown>>,
+  relationships: Array<Record<string, unknown>>,
+  sourceMap: Map<string, string>,
+): DBXJoin[] {
+  const dsNames = new Set(datasets.map((d) => d.name as string));
+  const visited = new Set<string>([rootDataset]);
+  const joins: DBXJoin[] = [];
+
+  const adjList = new Map<string, Array<{ target: string; rel: Record<string, unknown> }>>();
+  for (const name of dsNames) {
+    adjList.set(name, []);
+  }
+
+  for (const rel of relationships) {
+    const from = rel.from as string;
+    const to = rel.to as string;
+    if (dsNames.has(from) && dsNames.has(to)) {
+      adjList.get(from)!.push({ target: to, rel });
+      adjList.get(to)!.push({ target: from, rel });
+    }
+  }
+
+  const queue: Array<{ dataset: string; alias: string; parentJoins: DBXJoin[] }> = [
+    { dataset: rootDataset, alias: 'source', parentJoins: joins },
+  ];
+
+  while (queue.length > 0) {
+    const { dataset, alias, parentJoins } = queue.shift()!;
+    const neighbors = adjList.get(dataset) || [];
+
+    for (const { target, rel } of neighbors) {
+      if (visited.has(target)) continue;
+      visited.add(target);
+
+      const joinNode = buildJoinNode(alias, dataset, target, rel, sourceMap);
+      parentJoins.push(joinNode);
+
+      queue.push({ dataset: target, alias: target, parentJoins: joinNode.joins! });
+    }
+  }
+
+  for (const j of joins) cleanEmptyJoins(j);
+
+  return joins;
+}
+
+function buildJoinNode(
+  parentAlias: string,
+  parentDs: string,
+  targetDs: string,
+  rel: Record<string, unknown>,
+  sourceMap: Map<string, string>,
+): DBXJoin {
+  const from = rel.from as string;
+  const to = rel.to as string;
+  const fromCols = (rel.from_columns || []) as string[];
+  const toCols = (rel.to_columns || []) as string[];
+
+  const targetSource = sourceMap.get(targetDs) || targetDs;
+
+  let onClause: string;
+  if (from === parentDs && to === targetDs) {
+    const conditions = fromCols.map(
+      (fc, i) => `${parentAlias}.${fc} = ${targetDs}.${toCols[i] || fc}`,
+    );
+    onClause = conditions.join(' AND ');
+  } else {
+    const conditions = toCols.map(
+      (tc, i) => `${parentAlias}.${tc} = ${targetDs}.${fromCols[i] || tc}`,
+    );
+    onClause = conditions.join(' AND ');
+  }
+
+  return {
+    name: targetDs,
+    source: targetSource,
+    'on': onClause,
+    joins: [],
+  };
+}
+
+function cleanEmptyJoins(join: DBXJoin): void {
+  if (join.joins && join.joins.length === 0) {
+    delete join.joins;
+  } else if (join.joins) {
+    for (const j of join.joins) cleanEmptyJoins(j);
+  }
+}
+
+// ── Metric Expression Remapper ───────────────────────────────────────────────
+
+function remapMetricExpression(
+  expr: string,
+  datasets: Array<Record<string, unknown>>,
+  primaryDataset: string,
+): string {
+  let result = expr;
+
+  for (const ds of datasets) {
+    const dsName = ds.name as string;
+    const source = ds.source as string;
+    const srcParts = source.split('.');
+    const schemaTable = srcParts.length >= 2
+      ? `${srcParts[srcParts.length - 2]}.${srcParts[srcParts.length - 1]}`
+      : '';
+
+    const alias = dsName === primaryDataset ? 'source' : dsName;
+
+    if (schemaTable) {
+      result = result.replace(
+        new RegExp(escapeRegex(schemaTable) + '\\.', 'g'),
+        `${alias}.`,
+      );
+    }
+    result = result.replace(
+      new RegExp('(?<![.\\w])' + escapeRegex(dsName) + '\\.', 'g'),
+      `${alias}.`,
+    );
+  }
+
+  return result;
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+function getModelDef(model: Record<string, unknown>): Record<string, unknown> {
+  const sm = (model as { semantic_model?: Array<Record<string, unknown>> }).semantic_model;
+  if (!sm?.length) throw new Error('Invalid OSI model: missing semantic_model');
+  return sm[0];
 }
 
 function extractExpression(field: Record<string, unknown>): string | undefined {
@@ -131,59 +290,15 @@ function extractMetricExpression(metric: Record<string, unknown>): string | unde
   return dialects[0].expression as string;
 }
 
-function findPerTableMetrics(
-  allMetrics: Array<Record<string, unknown>>,
-  datasetName: string,
-  source: string,
-): Array<Record<string, unknown>> {
-  const dsLower = datasetName.toLowerCase();
-  const srcParts = source.split('.');
-  const schemaTable = srcParts.length >= 2
-    ? `${srcParts[srcParts.length - 2]}.${srcParts[srcParts.length - 1]}`.toLowerCase()
-    : dsLower;
-
-  return allMetrics.filter((m) => {
-    const expr = extractMetricExpression(m);
-    if (!expr) return false;
-    const exprLower = expr.toLowerCase();
-    return (
-      exprLower.includes(`${dsLower}.`) ||
-      exprLower.includes(`${schemaTable}.`)
-    );
-  });
+function humanLabel(label: string | undefined, fallback: string): string {
+  if (label) return label;
+  return fallback.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-function stripTablePrefix(expr: string, datasetName: string, source: string): string {
-  const srcParts = source.split('.');
-  const schemaTable = srcParts.length >= 2
-    ? `${srcParts[srcParts.length - 2]}.${srcParts[srcParts.length - 1]}`
-    : '';
-
-  let result = expr;
-  if (schemaTable) {
-    result = result.replace(new RegExp(escapeRegex(schemaTable) + '\\.', 'gi'), '');
-  }
-  result = result.replace(new RegExp(escapeRegex(datasetName) + '\\.', 'gi'), '');
-  return result;
+function dsLabel(ds: Record<string, unknown>): string {
+  return (ds.label as string) || humanLabel(undefined, ds.name as string);
 }
 
 function escapeRegex(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function humanLabel(label: string | undefined, fallback: string): string {
-  if (label) return label;
-  return fallback
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
-function addDefaultMeasure(
-  measures: DatabricksMetricView['measures'],
-): void {
-  measures.push({
-    name: 'Row count',
-    expr: 'COUNT(*)',
-    comment: 'Total number of records',
-  });
 }

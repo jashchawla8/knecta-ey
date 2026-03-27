@@ -11,8 +11,9 @@ import {
   listSchemas,
   listTables,
 } from '../services/discovery.service.js';
-import { convertToDatabricksMetricViews } from '../services/converter-databricks.service.js';
+import { convertToDatabricksMetricView } from '../services/converter-databricks.service.js';
 import { convertToSnowflakeSemanticView } from '../services/converter-snowflake.service.js';
+import { buildSourceMappings, detectCommonPrefix } from '../services/source-remap.service.js';
 import * as log from '../output/logger.js';
 import { createSpinner } from '../output/spinner.js';
 import { loadConfig } from '../config/store.js';
@@ -379,14 +380,19 @@ export function registerModelCommands(program: Command): void {
   cmd
     .command('convert')
     .argument('<file>', 'OSI model file path')
-    .description('Convert OSI model to Databricks Metric Views or Snowflake Semantic View')
-    .option(
-      '-t, --target <target>',
-      'Target platform (databricks, snowflake)',
-    )
-    .option('-o, --output <path>', 'Output path (directory for Databricks, file for Snowflake)')
-    .option('-d, --database <name>', 'Database name (required for Snowflake)')
-    .action(async (file: string, opts: { target?: string; output?: string; database?: string }) => {
+    .description('Convert OSI model to Databricks Metric View or Snowflake Semantic View')
+    .option('-t, --target <target>', 'Target platform (databricks, snowflake)')
+    .option('-o, --output <path>', 'Output file path')
+    .option('-p, --primary <dataset>', 'Primary (fact) table name (Databricks only)')
+    .option('--remap-from <prefix>', 'Source prefix to replace')
+    .option('--remap-to <prefix>', 'Replacement source prefix')
+    .action(async (file: string, opts: {
+      target?: string;
+      output?: string;
+      primary?: string;
+      remapFrom?: string;
+      remapTo?: string;
+    }) => {
       const filePath = resolve(file);
       if (!existsSync(filePath)) {
         log.error(`File not found: ${filePath}`);
@@ -400,50 +406,57 @@ export function registerModelCommands(program: Command): void {
           ? yaml.load(raw)
           : JSON.parse(raw)) as Record<string, unknown>;
 
+        const sm = (model as { semantic_model?: Array<Record<string, unknown>> }).semantic_model;
+        if (!sm?.length) { log.error('Invalid OSI model'); process.exitCode = 1; return; }
+        const datasets = (sm[0].datasets || []) as Array<Record<string, unknown>>;
+
         let target = opts.target;
         if (!target) {
-          const answer = await inquirer.prompt([
-            {
-              type: 'list',
-              name: 'target',
-              message: 'Convert to which platform?',
-              choices: [
-                { name: 'Databricks Metric Views', value: 'databricks' },
-                { name: 'Snowflake Semantic View (Cortex Analyst)', value: 'snowflake' },
-              ],
-            },
-          ]);
+          const answer = await inquirer.prompt([{
+            type: 'list', name: 'target', message: 'Convert to which platform?',
+            choices: [
+              { name: 'Databricks Metric View', value: 'databricks' },
+              { name: 'Snowflake Semantic View (Cortex Analyst)', value: 'snowflake' },
+            ],
+          }]);
           target = answer.target;
         }
 
+        const sourceMappings = buildSourceMappings(
+          datasets,
+          opts.remapFrom || undefined,
+          opts.remapTo || undefined,
+        );
+
+        const modelBase = basename(filePath).replace(/\.osi\.(yaml|json)$/i, '');
+
         if (target === 'databricks') {
-          const modelBase = basename(filePath, '.osi.yaml').replace('.osi.json', '');
-          const outDir = opts.output || resolve(dirname(filePath), `${modelBase}_databricks_metric_views`);
-          const files = convertToDatabricksMetricViews(model, outDir);
-          log.blank();
-          log.success(`Created ${files.length} Databricks Metric View file(s)`);
-          for (const f of files) {
-            log.info(`  ${f}`);
+          let primary = opts.primary;
+          if (!primary) {
+            const answer = await inquirer.prompt([{
+              type: 'list', name: 'primary', message: 'Primary (fact) table:',
+              choices: datasets.map((ds) => ds.name as string),
+            }]);
+            primary = answer.primary;
           }
+          const outPath = opts.output || resolve(dirname(filePath), `${modelBase}_databricks_metric_view.yaml`);
+          const result = convertToDatabricksMetricView(model, outPath, primary!, sourceMappings);
+          log.blank();
+          log.success('Databricks Metric View created');
+          log.label('Primary source', result.primarySource);
+          log.label('Joins', String(result.joinCount));
+          log.label('Dimensions', String(result.dimensionCount));
+          log.label('Measures', String(result.measureCount));
+          log.label('Saved to', result.filePath);
         } else if (target === 'snowflake') {
-          let dbName = opts.database;
-          if (!dbName) {
-            const answer = await inquirer.prompt([
-              {
-                type: 'input',
-                name: 'database',
-                message: 'Snowflake database name (for base_table references):',
-                validate: (v: string) => v.trim().length > 0 || 'Required',
-              },
-            ]);
-            dbName = answer.database;
-          }
-          const modelBase = basename(filePath, '.osi.yaml').replace('.osi.json', '');
           const outPath = opts.output || resolve(dirname(filePath), `${modelBase}_snowflake_semantic_view.yaml`);
-          const created = convertToSnowflakeSemanticView(model, outPath, dbName!);
+          const result = convertToSnowflakeSemanticView(model, outPath, sourceMappings);
           log.blank();
-          log.success(`Created Snowflake Semantic View`);
-          log.info(`  ${created}`);
+          log.success('Snowflake Semantic View created');
+          log.label('Tables', String(result.tableCount));
+          log.label('Relationships', String(result.relationshipCount));
+          log.label('Metrics', String(result.metricCount));
+          log.label('Saved to', result.filePath);
         } else {
           log.error(`Unknown target: ${target}. Use "databricks" or "snowflake".`);
           process.exitCode = 1;

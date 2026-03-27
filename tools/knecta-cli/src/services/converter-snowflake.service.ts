@@ -1,6 +1,7 @@
 import * as yaml from 'js-yaml';
 import { writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { dirname } from 'node:path';
+import type { SourceMapping } from './source-remap.service.js';
 
 interface SFDimension {
   name: string;
@@ -51,36 +52,34 @@ interface SFRelationship {
   relationship_columns: Array<{ left_column: string; right_column: string }>;
 }
 
-interface SnowflakeSemanticView {
-  name: string;
-  description?: string;
-  tables: SFTable[];
-  relationships: SFRelationship[];
-  metrics: SFMetric[];
+export interface SnowflakeConvertResult {
+  filePath: string;
+  tableCount: number;
+  relationshipCount: number;
+  metricCount: number;
 }
 
 /**
- * Convert an OSI semantic model into a Snowflake Semantic View YAML.
- * Produces one unified YAML file for Cortex Analyst.
+ * Convert an OSI semantic model into a Snowflake Semantic View YAML
+ * for Cortex Analyst. Produces one unified YAML file.
+ *
+ * @param sourceMappings  Remapped source paths for every dataset
  */
 export function convertToSnowflakeSemanticView(
   model: Record<string, unknown>,
   outputPath: string,
-  databaseName: string,
-): string {
-  const modelDef = (model as { semantic_model: Array<Record<string, unknown>> })
-    .semantic_model?.[0];
-  if (!modelDef) throw new Error('Invalid OSI model');
-
+  sourceMappings: SourceMapping[],
+): SnowflakeConvertResult {
+  const modelDef = getModelDef(model);
   const datasets = (modelDef.datasets || []) as Array<Record<string, unknown>>;
   const osiRelationships = (modelDef.relationships || []) as Array<Record<string, unknown>>;
   const osiMetrics = (modelDef.metrics || []) as Array<Record<string, unknown>>;
   const modelName = (modelDef.name as string) || 'semantic_view';
   const modelDesc = modelDef.description as string | undefined;
 
-  const tables: SFTable[] = [];
-  const datasetMetricsMap = new Map<string, Array<Record<string, unknown>>>();
+  const sourceMap = new Map(sourceMappings.map((m) => [m.datasetName, m.remappedSource]));
 
+  const datasetMetricsMap = new Map<string, Array<Record<string, unknown>>>();
   for (const ds of datasets) {
     datasetMetricsMap.set((ds.name as string).toLowerCase(), []);
   }
@@ -103,15 +102,18 @@ export function convertToSnowflakeSemanticView(
     }
   }
 
+  const tables: SFTable[] = [];
+
   for (const ds of datasets) {
     const dsName = ds.name as string;
-    const source = ds.source as string;
+    const remappedSource = sourceMap.get(dsName) || (ds.source as string);
     const fields = (ds.fields || []) as Array<Record<string, unknown>>;
     const dsDesc = ds.description as string | undefined;
-    const dsAiCtx = ds.ai_context as Record<string, unknown> | string | undefined;
+    const pk = (ds.primary_key as string[] | undefined) || [];
 
-    const srcParts = source.split('.');
-    const schemaName = srcParts.length >= 3 ? srcParts[srcParts.length - 2] : 'public';
+    const srcParts = remappedSource.split('.');
+    const database = srcParts.length >= 3 ? srcParts[srcParts.length - 3] : srcParts[0] || 'DEFAULT';
+    const schemaName = srcParts.length >= 2 ? srcParts[srcParts.length - 2] : 'public';
     const tableName = srcParts[srcParts.length - 1];
 
     const dimensions: SFDimension[] = [];
@@ -125,8 +127,6 @@ export function convertToSnowflakeSemanticView(
       const dim = field.dimension as Record<string, unknown> | undefined;
       const aiCtx = field.ai_context as Record<string, unknown> | string | undefined;
       const synonyms = extractSynonyms(aiCtx);
-      const pk = (ds.primary_key as string[] | undefined) || [];
-      const isNumeric = isNumericExpression(field);
 
       if (dim?.is_time) {
         timeDimensions.push({
@@ -136,7 +136,7 @@ export function convertToSnowflakeSemanticView(
           expr,
           data_type: 'DATE',
         });
-      } else if (isNumeric && !pk.includes(fieldName)) {
+      } else if (isNumericField(field) && !pk.includes(fieldName)) {
         facts.push({
           name: fieldName,
           ...(synonyms.length > 0 ? { synonyms } : {}),
@@ -163,7 +163,7 @@ export function convertToSnowflakeSemanticView(
       const mDesc = m.description as string | undefined;
       const mAiCtx = m.ai_context as Record<string, unknown> | string | undefined;
       if (mExpr) {
-        const localExpr = stripTablePrefix(mExpr, dsName, source);
+        const localExpr = stripTablePrefix(mExpr, dsName, ds.source as string);
         tableMetrics.push({
           name: mName,
           ...(extractSynonyms(mAiCtx).length > 0
@@ -186,11 +186,7 @@ export function convertToSnowflakeSemanticView(
     tables.push({
       name: dsName,
       ...(dsDesc ? { description: dsDesc } : {}),
-      base_table: {
-        database: databaseName,
-        schema: schemaName,
-        table: tableName,
-      },
+      base_table: { database, schema: schemaName, table: tableName },
       dimensions,
       time_dimensions: timeDimensions,
       facts,
@@ -227,7 +223,7 @@ export function convertToSnowflakeSemanticView(
     expr: extractMetricExpression(m)!,
   }));
 
-  const semanticView: SnowflakeSemanticView = {
+  const semanticView = {
     name: modelName.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
     ...(modelDesc ? { description: modelDesc } : {}),
     tables,
@@ -236,9 +232,7 @@ export function convertToSnowflakeSemanticView(
   };
 
   const dir = dirname(outputPath);
-  if (!existsSync(dir)) {
-    mkdirSync(dir, { recursive: true });
-  }
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
 
   const yamlStr = yaml.dump(semanticView, {
     indent: 2,
@@ -249,10 +243,26 @@ export function convertToSnowflakeSemanticView(
   });
 
   writeFileSync(outputPath, yamlStr, 'utf-8');
-  return outputPath;
+
+  return {
+    filePath: outputPath,
+    tableCount: tables.length,
+    relationshipCount: relationships.length,
+    metricCount: tableMetrics(tables) + derivedMetrics.length,
+  };
+}
+
+function tableMetrics(tables: SFTable[]): number {
+  return tables.reduce((sum, t) => sum + t.metrics.length, 0);
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
+
+function getModelDef(model: Record<string, unknown>): Record<string, unknown> {
+  const sm = (model as { semantic_model?: Array<Record<string, unknown>> }).semantic_model;
+  if (!sm?.length) throw new Error('Invalid OSI model: missing semantic_model');
+  return sm[0];
+}
 
 function extractExpression(field: Record<string, unknown>): string | undefined {
   const raw = field.expression;
@@ -285,17 +295,14 @@ function extractSynonyms(
   return [];
 }
 
-function isNumericExpression(field: Record<string, unknown>): boolean {
-  const aiCtx = field.ai_context as Record<string, unknown> | string | undefined;
-  const label = (field.label as string || '').toLowerCase();
-  const desc = (field.description as string || '').toLowerCase();
-
+function isNumericField(field: Record<string, unknown>): boolean {
+  const label = ((field.label as string) || '').toLowerCase();
+  const desc = ((field.description as string) || '').toLowerCase();
   const numericHints = [
     'count', 'amount', 'total', 'quantity', 'price', 'cost', 'rate',
     'percent', 'ratio', 'volume', 'hours', 'mtbf', 'failures', 'choke',
     'uptime', 'pressure', 'temperature', 'depth', 'length', 'weight',
   ];
-
   return numericHints.some((h) => label.includes(h) || desc.includes(h));
 }
 
@@ -304,7 +311,6 @@ function stripTablePrefix(expr: string, datasetName: string, source: string): st
   const schemaTable = srcParts.length >= 2
     ? `${srcParts[srcParts.length - 2]}.${srcParts[srcParts.length - 1]}`
     : '';
-
   let result = expr;
   if (schemaTable) {
     result = result.replace(new RegExp(escapeRegex(schemaTable) + '\\.', 'gi'), '');
