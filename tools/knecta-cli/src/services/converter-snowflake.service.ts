@@ -2,6 +2,13 @@ import * as yaml from 'js-yaml';
 import { writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { SourceMapping } from './source-remap.service.js';
+import {
+  type ConversionReport,
+  createReport,
+  addWarning,
+  validateRelationshipColumns,
+  detectFactFields,
+} from './conversion-report.js';
 
 interface SFDimension {
   name: string;
@@ -57,19 +64,15 @@ export interface SnowflakeConvertResult {
   tableCount: number;
   relationshipCount: number;
   metricCount: number;
+  report: ConversionReport;
 }
 
-/**
- * Convert an OSI semantic model into a Snowflake Semantic View YAML
- * for Cortex Analyst. Produces one unified YAML file.
- *
- * @param sourceMappings  Remapped source paths for every dataset
- */
 export function convertToSnowflakeSemanticView(
   model: Record<string, unknown>,
   outputPath: string,
   sourceMappings: SourceMapping[],
 ): SnowflakeConvertResult {
+  const report = createReport();
   const modelDef = getModelDef(model);
   const datasets = (modelDef.datasets || []) as Array<Record<string, unknown>>;
   const osiRelationships = (modelDef.relationships || []) as Array<Record<string, unknown>>;
@@ -79,13 +82,29 @@ export function convertToSnowflakeSemanticView(
 
   const sourceMap = new Map(sourceMappings.map((m) => [m.datasetName, m.remappedSource]));
 
+  // ── Validate relationships ───────────────────────────────────────────────
+  validateRelationshipColumns(osiRelationships, datasets, report);
+
+  // ── Detect fact fields from metric usage (replaces heuristic) ────────────
+  const factFieldNames = detectFactFields(datasets, osiMetrics);
+
+  // ── Attribute metrics to datasets ────────────────────────────────────────
   const datasetMetricsMap = new Map<string, Array<Record<string, unknown>>>();
   for (const ds of datasets) {
     datasetMetricsMap.set((ds.name as string).toLowerCase(), []);
   }
+
+  let unattributedMetrics = 0;
   for (const m of osiMetrics) {
     const expr = extractMetricExpression(m);
-    if (!expr) continue;
+    if (!expr) {
+      addWarning(report, 'warning', 'METRIC_NO_EXPR',
+        `Metric "${m.name}" has no expression — skipped`);
+      report.skipped.metrics++;
+      continue;
+    }
+
+    let attributed = false;
     for (const ds of datasets) {
       const dsName = (ds.name as string).toLowerCase();
       const source = ds.source as string;
@@ -93,15 +112,23 @@ export function convertToSnowflakeSemanticView(
       const schemaTable = srcParts.length >= 2
         ? `${srcParts[srcParts.length - 2]}.${srcParts[srcParts.length - 1]}`.toLowerCase()
         : dsName;
-      if (
-        expr.toLowerCase().includes(`${dsName}.`) ||
-        expr.toLowerCase().includes(`${schemaTable}.`)
-      ) {
+
+      if (expr.toLowerCase().includes(`${dsName}.`) || expr.toLowerCase().includes(`${schemaTable}.`)) {
         datasetMetricsMap.get(dsName)?.push(m);
+        attributed = true;
       }
+    }
+
+    if (!attributed) {
+      addWarning(report, 'warning', 'METRIC_UNATTRIBUTED',
+        `Metric "${m.name}" could not be attributed to any table — skipped`,
+        `Expression: ${expr.substring(0, 100)}...`);
+      report.skipped.metrics++;
+      unattributedMetrics++;
     }
   }
 
+  // ── Build tables ─────────────────────────────────────────────────────────
   const tables: SFTable[] = [];
 
   for (const ds of datasets) {
@@ -110,6 +137,11 @@ export function convertToSnowflakeSemanticView(
     const fields = (ds.fields || []) as Array<Record<string, unknown>>;
     const dsDesc = ds.description as string | undefined;
     const pk = (ds.primary_key as string[] | undefined) || [];
+
+    if (fields.length === 0) {
+      addWarning(report, 'warning', 'EMPTY_FIELDS',
+        `Dataset "${dsName}" has no fields — table will have no columns`);
+    }
 
     const srcParts = remappedSource.split('.');
     const database = srcParts.length >= 3 ? srcParts[srcParts.length - 3] : srcParts[0] || 'DEFAULT';
@@ -136,7 +168,7 @@ export function convertToSnowflakeSemanticView(
           expr,
           data_type: 'DATE',
         });
-      } else if (isNumericField(field) && !pk.includes(fieldName)) {
+      } else if (factFieldNames.has(fieldName) && !pk.includes(fieldName)) {
         facts.push({
           name: fieldName,
           ...(synonyms.length > 0 ? { synonyms } : {}),
@@ -155,6 +187,7 @@ export function convertToSnowflakeSemanticView(
       }
     }
 
+    // Per-table metrics
     const tableMetrics: SFMetric[] = [];
     const dsMetrics = datasetMetricsMap.get(dsName.toLowerCase()) || [];
     for (const m of dsMetrics) {
@@ -166,16 +199,17 @@ export function convertToSnowflakeSemanticView(
         const localExpr = stripTablePrefix(mExpr, dsName, ds.source as string);
         tableMetrics.push({
           name: mName,
-          ...(extractSynonyms(mAiCtx).length > 0
-            ? { synonyms: extractSynonyms(mAiCtx) }
-            : {}),
+          ...(extractSynonyms(mAiCtx).length > 0 ? { synonyms: extractSynonyms(mAiCtx) } : {}),
           ...(mDesc ? { description: mDesc } : {}),
           expr: localExpr,
         });
+        report.included.metrics++;
       }
     }
 
     if (tableMetrics.length === 0) {
+      addWarning(report, 'info', 'DEFAULT_METRIC',
+        `Dataset "${dsName}" had no metrics — added default COUNT(*)`);
       tableMetrics.push({
         name: `total_${dsName.toLowerCase()}`,
         description: `Total number of ${dsName} records`,
@@ -192,20 +226,48 @@ export function convertToSnowflakeSemanticView(
       facts,
       metrics: tableMetrics,
     });
+
+    report.included.datasets.push(dsName);
   }
 
-  const relationships: SFRelationship[] = osiRelationships.map((rel) => ({
-    name: rel.name as string,
-    left_table: rel.from as string,
-    right_table: rel.to as string,
-    relationship_columns: ((rel.from_columns as string[]) || []).map(
-      (col, i) => ({
-        left_column: col,
-        right_column: ((rel.to_columns as string[]) || [])[i] || col,
-      }),
-    ),
-  }));
+  // ── Relationships (with validation) ──────────────────────────────────────
+  const dsNameSet = new Set(datasets.map((d) => (d.name as string)));
+  const relationships: SFRelationship[] = [];
 
+  for (const rel of osiRelationships) {
+    const from = rel.from as string;
+    const to = rel.to as string;
+
+    if (!dsNameSet.has(from) || !dsNameSet.has(to)) {
+      addWarning(report, 'warning', 'REL_SKIP_MISSING_TABLE',
+        `Relationship "${rel.name}" skipped: references unknown table "${!dsNameSet.has(from) ? from : to}"`);
+      report.skipped.relationships.push(rel.name as string);
+      continue;
+    }
+
+    const fromCols = (rel.from_columns || []) as string[];
+    const toCols = (rel.to_columns || []) as string[];
+
+    if (fromCols.length === 0 || toCols.length === 0) {
+      addWarning(report, 'warning', 'REL_NO_COLUMNS',
+        `Relationship "${rel.name}" has empty join columns — skipped`);
+      report.skipped.relationships.push(rel.name as string);
+      continue;
+    }
+
+    relationships.push({
+      name: rel.name as string,
+      left_table: from,
+      right_table: to,
+      relationship_columns: fromCols.map((col, i) => ({
+        left_column: col,
+        right_column: toCols[i] || col,
+      })),
+    });
+    report.included.relationships.push(rel.name as string);
+  }
+
+  // ── Cross-table (derived) metrics ────────────────────────────────────────
   const crossTableMetrics = osiMetrics.filter((m) => {
     const expr = extractMetricExpression(m);
     if (!expr) return false;
@@ -223,6 +285,13 @@ export function convertToSnowflakeSemanticView(
     expr: extractMetricExpression(m)!,
   }));
 
+  if (derivedMetrics.length > 0) {
+    addWarning(report, 'info', 'DERIVED_METRICS',
+      `${derivedMetrics.length} cross-table metric(s) added as view-level derived metrics`,
+      `These reference multiple tables and cannot be scoped to a single table.`);
+  }
+
+  // ── Assemble ─────────────────────────────────────────────────────────────
   const semanticView = {
     name: modelName.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
     ...(modelDesc ? { description: modelDesc } : {}),
@@ -234,26 +303,19 @@ export function convertToSnowflakeSemanticView(
   const dir = dirname(outputPath);
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
 
-  const yamlStr = yaml.dump(semanticView, {
-    indent: 2,
-    lineWidth: 120,
-    noRefs: true,
-    quotingType: '"',
-    forceQuotes: false,
-  });
+  writeFileSync(outputPath, yaml.dump(semanticView, {
+    indent: 2, lineWidth: 120, noRefs: true, quotingType: '"', forceQuotes: false,
+  }), 'utf-8');
 
-  writeFileSync(outputPath, yamlStr, 'utf-8');
+  const totalTableMetrics = tables.reduce((sum, t) => sum + t.metrics.length, 0);
 
   return {
     filePath: outputPath,
     tableCount: tables.length,
     relationshipCount: relationships.length,
-    metricCount: tableMetrics(tables) + derivedMetrics.length,
+    metricCount: totalTableMetrics + derivedMetrics.length,
+    report,
   };
-}
-
-function tableMetrics(tables: SFTable[]): number {
-  return tables.reduce((sum, t) => sum + t.metrics.length, 0);
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -268,53 +330,31 @@ function extractExpression(field: Record<string, unknown>): string | undefined {
   const raw = field.expression;
   if (typeof raw === 'string') return raw;
   if (!raw || typeof raw !== 'object') return undefined;
-  const dialects = (raw as Record<string, unknown>).dialects as
-    | Array<Record<string, unknown>>
-    | undefined;
-  if (!dialects?.length) return undefined;
-  return dialects[0].expression as string;
+  const dialects = (raw as Record<string, unknown>).dialects as Array<Record<string, unknown>> | undefined;
+  return dialects?.length ? (dialects[0].expression as string) : undefined;
 }
 
 function extractMetricExpression(metric: Record<string, unknown>): string | undefined {
-  const raw = metric.expression;
+  const raw = metric.expression ?? metric.calculation;
   if (typeof raw === 'string') return raw;
   if (!raw || typeof raw !== 'object') return undefined;
-  const dialects = (raw as Record<string, unknown>).dialects as
-    | Array<Record<string, unknown>>
-    | undefined;
-  if (!dialects?.length) return undefined;
-  return dialects[0].expression as string;
+  const dialects = (raw as Record<string, unknown>).dialects as Array<Record<string, unknown>> | undefined;
+  return dialects?.length ? (dialects[0].expression as string) : undefined;
 }
 
-function extractSynonyms(
-  aiCtx: Record<string, unknown> | string | undefined,
-): string[] {
+function extractSynonyms(aiCtx: Record<string, unknown> | string | undefined): string[] {
   if (!aiCtx || typeof aiCtx === 'string') return [];
   const synonyms = aiCtx.synonyms;
   if (Array.isArray(synonyms)) return synonyms.filter((s) => typeof s === 'string');
   return [];
 }
 
-function isNumericField(field: Record<string, unknown>): boolean {
-  const label = ((field.label as string) || '').toLowerCase();
-  const desc = ((field.description as string) || '').toLowerCase();
-  const numericHints = [
-    'count', 'amount', 'total', 'quantity', 'price', 'cost', 'rate',
-    'percent', 'ratio', 'volume', 'hours', 'mtbf', 'failures', 'choke',
-    'uptime', 'pressure', 'temperature', 'depth', 'length', 'weight',
-  ];
-  return numericHints.some((h) => label.includes(h) || desc.includes(h));
-}
-
 function stripTablePrefix(expr: string, datasetName: string, source: string): string {
   const srcParts = source.split('.');
   const schemaTable = srcParts.length >= 2
-    ? `${srcParts[srcParts.length - 2]}.${srcParts[srcParts.length - 1]}`
-    : '';
+    ? `${srcParts[srcParts.length - 2]}.${srcParts[srcParts.length - 1]}` : '';
   let result = expr;
-  if (schemaTable) {
-    result = result.replace(new RegExp(escapeRegex(schemaTable) + '\\.', 'gi'), '');
-  }
+  if (schemaTable) result = result.replace(new RegExp(escapeRegex(schemaTable) + '\\.', 'gi'), '');
   result = result.replace(new RegExp(escapeRegex(datasetName) + '\\.', 'gi'), '');
   return result;
 }
