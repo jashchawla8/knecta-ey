@@ -160,8 +160,11 @@ function buildSnowflakeConfig(conn: ConnectionConfig, database?: string) {
 }
 
 export async function snowflakeConnect(conn: ConnectionConfig, database?: string): Promise<SFConnection> {
-  const snowflake = await import('snowflake-sdk');
-  snowflake.configure({ logLevel: 'OFF' });
+  const mod = await import('snowflake-sdk');
+  const snowflake = (mod as unknown as { default: typeof mod }).default || mod;
+  if (typeof snowflake.configure === 'function') {
+    snowflake.configure({ logLevel: 'OFF' });
+  }
   const config = buildSnowflakeConfig(conn, database);
   const connection = snowflake.createConnection(config) as unknown as SFConnection;
 
