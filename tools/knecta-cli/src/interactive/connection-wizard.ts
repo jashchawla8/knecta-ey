@@ -1,3 +1,5 @@
+import { readFileSync, existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import inquirer from 'inquirer';
 import {
   listConnections,
@@ -98,11 +100,30 @@ export async function connectionWizard(): Promise<void> {
           validate: (v: string) => (v.trim() ? true : 'Required'),
         },
         {
+          type: 'input',
+          name: 'privateKeyPath',
+          message: 'Path to private key file (.p8 / .pem):',
+          when: (a: { authMethod: string }) => a.authMethod === 'key_pair',
+          validate: (v: string) => {
+            if (!v.trim()) return 'Required';
+            const p = resolve(v.trim());
+            if (!existsSync(p)) return `File not found: ${p}`;
+            return true;
+          },
+        },
+        {
+          type: 'password',
+          name: 'passphrase',
+          message: 'Key passphrase (leave blank if unencrypted):',
+          mask: '*',
+          when: (a: { authMethod: string }) => a.authMethod === 'key_pair',
+        },
+        {
           type: 'password',
           name: 'password',
-          message: (a: { authMethod: string }) =>
-            a.authMethod === 'key_pair' ? 'Private key (PEM):' : 'Password:',
+          message: 'Password:',
           mask: '*',
+          when: (a: { authMethod: string }) => a.authMethod !== 'key_pair',
         },
         {
           type: 'input',
@@ -125,13 +146,22 @@ export async function connectionWizard(): Promise<void> {
           message: 'Default schema (optional):',
         },
       ]) as Record<string, string>;
+
+      let keyPayload: string | undefined;
+      if (sf.authMethod === 'key_pair') {
+        const pemContent = readFileSync(resolve(sf.privateKeyPath), 'utf-8');
+        keyPayload = sf.passphrase
+          ? JSON.stringify({ privateKey: pemContent, passphrase: sf.passphrase })
+          : pemContent;
+      }
+
       answers = {
         ...base,
         host: `${sf.account}.snowflakecomputing.com`,
         port: 443,
         databaseName: sf.databaseName || undefined,
         username: sf.username,
-        password: sf.password || undefined,
+        password: keyPayload ?? sf.password ?? undefined,
         useSsl: true,
         options: {
           account: sf.account,

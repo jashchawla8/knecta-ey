@@ -1,3 +1,5 @@
+import { readFileSync, existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { Command } from 'commander';
 import inquirer from 'inquirer';
 import {
@@ -62,6 +64,8 @@ export function registerConnectionCommands(program: Command): void {
     .option('--role <role>', 'Snowflake role')
     .option('--schema <schema>', 'Snowflake default schema')
     .option('--auth-method <method>', 'Auth method (password, key_pair)')
+    .option('--private-key-path <path>', 'Path to private key file (.p8/.pem)')
+    .option('--passphrase <passphrase>', 'Private key passphrase')
     .option('--no-interactive', 'Skip interactive prompts')
     .action(async (opts) => {
       try {
@@ -69,6 +73,21 @@ export function registerConnectionCommands(program: Command): void {
 
         if (opts.name && opts.type && (opts.host || opts.account)) {
           const isSnowflake = opts.type === 'snowflake';
+
+          let password = opts.password;
+          if (isSnowflake && opts.privateKeyPath) {
+            const keyPath = resolve(opts.privateKeyPath);
+            if (!existsSync(keyPath)) {
+              log.error(`Private key file not found: ${keyPath}`);
+              process.exitCode = 1;
+              return;
+            }
+            const pemContent = readFileSync(keyPath, 'utf-8');
+            password = opts.passphrase
+              ? JSON.stringify({ privateKey: pemContent, passphrase: opts.passphrase })
+              : pemContent;
+          }
+
           config = {
             name: opts.name,
             dbType: opts.type as DbType,
@@ -80,12 +99,12 @@ export function registerConnectionCommands(program: Command): void {
               : DEFAULT_PORTS[opts.type as DbType] || 5432,
             databaseName: opts.database || undefined,
             username: opts.username || undefined,
-            password: opts.password || undefined,
+            password: password || undefined,
             useSsl: isSnowflake ? true : (opts.ssl ?? false),
             options: isSnowflake
               ? {
                   account: opts.account,
-                  authMethod: opts.authMethod || 'password',
+                  authMethod: opts.privateKeyPath ? 'key_pair' : (opts.authMethod || 'password'),
                   warehouse: opts.warehouse || undefined,
                   role: opts.role || undefined,
                   schema: opts.schema || undefined,
