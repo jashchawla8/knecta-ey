@@ -29,7 +29,8 @@
     "js-yaml": "^4.1.1",
     "mysql2": "^3.20.0",
     "ora": "^8.0.0",
-    "pg": "^8.20.0"
+    "pg": "^8.20.0",
+    "snowflake-sdk": "^2.3.6"
   },
   "devDependencies": {
     "@types/js-yaml": "^4.0.9",

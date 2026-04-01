@@ -9,6 +9,7 @@ import {
   SUPPORTED_DB_TYPES,
   DEFAULT_PORTS,
   type DbType,
+  type ConnectionConfig,
 } from '../types/index.js';
 import { testConnection } from '../services/connection.service.js';
 import * as log from '../output/logger.js';
@@ -56,7 +57,7 @@ export async function connectionWizard(): Promise<void> {
   }
 
   if (action === 'add') {
-    const answers = await inquirer.prompt([
+    const base = await inquirer.prompt([
       {
         type: 'input',
         name: 'name',
@@ -69,57 +70,136 @@ export async function connectionWizard(): Promise<void> {
         message: 'Database type:',
         choices: [...SUPPORTED_DB_TYPES],
       },
-      {
-        type: 'input',
-        name: 'host',
-        message: 'Host:',
-        default: 'localhost',
-      },
-      {
-        type: 'number',
-        name: 'port',
-        message: 'Port:',
-        default: (a: { dbType: DbType }) => DEFAULT_PORTS[a.dbType],
-      },
-      {
-        type: 'input',
-        name: 'databaseName',
-        message: 'Database name (optional):',
-      },
-      {
-        type: 'input',
-        name: 'username',
-        message: 'Username (optional):',
-      },
-      {
-        type: 'password',
-        name: 'password',
-        message: 'Password (optional):',
-        mask: '*',
-      },
-      {
-        type: 'confirm',
-        name: 'useSsl',
-        message: 'Use SSL?',
-        default: false,
-      },
     ]);
 
+    let answers: Record<string, unknown>;
+
+    if (base.dbType === 'snowflake') {
+      const sf = await inquirer.prompt([
+        {
+          type: 'input',
+          name: 'account',
+          message: 'Account identifier (e.g., myorg-myaccount):',
+          validate: (v: string) => (v.trim() ? true : 'Required'),
+        },
+        {
+          type: 'list',
+          name: 'authMethod',
+          message: 'Authentication method:',
+          choices: [
+            { name: 'Username / Password', value: 'password' },
+            { name: 'Key Pair (recommended for MFA)', value: 'key_pair' },
+          ],
+        },
+        {
+          type: 'input',
+          name: 'username',
+          message: 'Username:',
+          validate: (v: string) => (v.trim() ? true : 'Required'),
+        },
+        {
+          type: 'password',
+          name: 'password',
+          message: (a: { authMethod: string }) =>
+            a.authMethod === 'key_pair' ? 'Private key (PEM):' : 'Password:',
+          mask: '*',
+        },
+        {
+          type: 'input',
+          name: 'databaseName',
+          message: 'Database name (optional):',
+        },
+        {
+          type: 'input',
+          name: 'warehouse',
+          message: 'Warehouse (optional):',
+        },
+        {
+          type: 'input',
+          name: 'role',
+          message: 'Role (optional):',
+        },
+        {
+          type: 'input',
+          name: 'schema',
+          message: 'Default schema (optional):',
+        },
+      ]) as Record<string, string>;
+      answers = {
+        ...base,
+        host: `${sf.account}.snowflakecomputing.com`,
+        port: 443,
+        databaseName: sf.databaseName || undefined,
+        username: sf.username,
+        password: sf.password || undefined,
+        useSsl: true,
+        options: {
+          account: sf.account,
+          authMethod: sf.authMethod,
+          warehouse: sf.warehouse || undefined,
+          role: sf.role || undefined,
+          schema: sf.schema || undefined,
+        },
+      };
+    } else {
+      const std = await inquirer.prompt([
+        {
+          type: 'input',
+          name: 'host',
+          message: 'Host:',
+          default: 'localhost',
+        },
+        {
+          type: 'number',
+          name: 'port',
+          message: 'Port:',
+          default: DEFAULT_PORTS[base.dbType as DbType],
+        },
+        {
+          type: 'input',
+          name: 'databaseName',
+          message: 'Database name (optional):',
+        },
+        {
+          type: 'input',
+          name: 'username',
+          message: 'Username (optional):',
+        },
+        {
+          type: 'password',
+          name: 'password',
+          message: 'Password (optional):',
+          mask: '*',
+        },
+        {
+          type: 'confirm',
+          name: 'useSsl',
+          message: 'Use SSL?',
+          default: false,
+        },
+      ]);
+      answers = {
+        ...base,
+        ...std,
+        databaseName: std.databaseName || undefined,
+        username: std.username || undefined,
+        password: std.password || undefined,
+      };
+    }
+
     try {
-      addConnection({
+      const connConfig = {
         ...answers,
-        databaseName: answers.databaseName || undefined,
-        username: answers.username || undefined,
-        password: answers.password || undefined,
         createdAt: new Date().toISOString(),
-      });
-      log.success(`Connection '${answers.name}' saved`);
+      } as unknown as ConnectionConfig;
+      addConnection(connConfig);
+      log.success(`Connection '${connConfig.name}' saved`);
 
       const { shouldTest } = await inquirer.prompt([
         { type: 'confirm', name: 'shouldTest', message: 'Test now?', default: true },
       ]);
       if (shouldTest) {
-        await runTest(answers.name);
+        await runTest(connConfig.name);
       }
     } catch (err) {
       log.error(err instanceof Error ? err.message : 'Failed to save');
@@ -153,12 +233,20 @@ export async function connectionWizard(): Promise<void> {
       log.blank();
       log.label('Name', conn.name);
       log.label('Type', conn.dbType);
-      log.label('Host', conn.host);
-      log.label('Port', String(conn.port));
+      if (conn.dbType === 'snowflake') {
+        log.label('Account', (conn.options?.account as string) || '(not set)');
+        log.label('Auth', (conn.options?.authMethod as string) || 'password');
+        log.label('Warehouse', (conn.options?.warehouse as string) || '(not set)');
+        log.label('Role', (conn.options?.role as string) || '(not set)');
+        log.label('Schema', (conn.options?.schema as string) || '(not set)');
+      } else {
+        log.label('Host', conn.host);
+        log.label('Port', String(conn.port));
+        log.label('SSL', conn.useSsl ? 'yes' : 'no');
+      }
       log.label('Database', conn.databaseName || '(not set)');
       log.label('Username', conn.username || '(not set)');
       log.label('Password', conn.password ? '••••••••' : '(not set)');
-      log.label('SSL', conn.useSsl ? 'yes' : 'no');
     }
   } else if (action === 'remove') {
     const { confirm } = await inquirer.prompt([

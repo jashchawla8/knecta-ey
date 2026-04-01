@@ -1,4 +1,10 @@
 import type { ConnectionConfig } from '../types/index.js';
+import {
+  snowflakeConnect,
+  snowflakeExec,
+  snowflakeDestroy,
+  sanitizeSnowflakeId,
+} from './connection.service.js';
 
 export interface DatabaseInfo {
   name: string;
@@ -81,6 +87,13 @@ export async function listDatabases(
           name: r.Database,
         }));
       });
+    case 'snowflake':
+      return sfQuery(conn, undefined, async (sfConn) => {
+        const { rows } = await snowflakeExec(sfConn, 'SHOW DATABASES');
+        return rows
+          .filter((r) => r['name'] !== 'SNOWFLAKE')
+          .map((r) => ({ name: r['name'] as string }));
+      });
     default:
       throw new Error(`Discovery not yet supported for '${conn.dbType}'`);
   }
@@ -117,6 +130,14 @@ export async function listSchemas(
           name: r.name,
           database,
         }));
+      });
+    case 'snowflake':
+      return sfQuery(conn, database, async (sfConn) => {
+        const db = sanitizeSnowflakeId(database);
+        const { rows } = await snowflakeExec(sfConn, `SHOW SCHEMAS IN DATABASE "${db}"`);
+        return rows
+          .filter((r) => r['name'] !== 'INFORMATION_SCHEMA')
+          .map((r) => ({ name: r['name'] as string, database }));
       });
     default:
       throw new Error(`Discovery not yet supported for '${conn.dbType}'`);
@@ -184,6 +205,25 @@ export async function listTables(
             | 'TABLE'
             | 'VIEW',
           rowCountEstimate: r.row_estimate ?? undefined,
+        }));
+      });
+    case 'snowflake':
+      return sfQuery(conn, database, async (sfConn) => {
+        const { rows } = await snowflakeExec(
+          sfConn,
+          `SELECT TABLE_NAME, TABLE_SCHEMA, TABLE_TYPE, ROW_COUNT
+           FROM INFORMATION_SCHEMA.TABLES
+           WHERE TABLE_SCHEMA = ?
+             AND TABLE_TYPE IN ('BASE TABLE', 'VIEW')
+           ORDER BY TABLE_NAME`,
+          [schema],
+        );
+        return rows.map((r) => ({
+          name: r['TABLE_NAME'] as string,
+          schema: r['TABLE_SCHEMA'] as string,
+          database,
+          type: (r['TABLE_TYPE'] === 'BASE TABLE' ? 'TABLE' : 'VIEW') as 'TABLE' | 'VIEW',
+          rowCountEstimate: r['ROW_COUNT'] != null ? Number(r['ROW_COUNT']) : undefined,
         }));
       });
     default:
@@ -291,6 +331,39 @@ export async function listColumns(
           comment: r.comment || undefined,
         }));
       });
+    case 'snowflake':
+      return sfQuery(conn, database, async (sfConn) => {
+        const db = sanitizeSnowflakeId(database);
+        const s = sanitizeSnowflakeId(schema);
+        const t = sanitizeSnowflakeId(table);
+        const { rows: colRows } = await snowflakeExec(
+          sfConn,
+          `SELECT COLUMN_NAME, DATA_TYPE, IS_NULLABLE, COLUMN_DEFAULT,
+                  CHARACTER_MAXIMUM_LENGTH, COMMENT
+           FROM INFORMATION_SCHEMA.COLUMNS
+           WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?
+           ORDER BY ORDINAL_POSITION`,
+          [schema, table],
+        );
+        const { rows: pkRows } = await snowflakeExec(
+          sfConn,
+          `SHOW PRIMARY KEYS IN TABLE "${db}"."${s}"."${t}"`,
+        );
+        const pkCols = new Set(pkRows.map((r) => (r['column_name'] as string).toUpperCase()));
+        return colRows.map((r) => {
+          const colName = r['COLUMN_NAME'] as string;
+          return {
+            name: colName,
+            dataType: r['DATA_TYPE'] as string,
+            nativeType: r['DATA_TYPE'] as string,
+            isNullable: r['IS_NULLABLE'] === 'YES',
+            isPrimaryKey: pkCols.has(colName.toUpperCase()),
+            defaultValue: (r['COLUMN_DEFAULT'] as string) ?? undefined,
+            maxLength: r['CHARACTER_MAXIMUM_LENGTH'] != null ? Number(r['CHARACTER_MAXIMUM_LENGTH']) : undefined,
+            comment: (r['COMMENT'] as string) ?? undefined,
+          };
+        });
+      });
     default:
       throw new Error(`Discovery not yet supported for '${conn.dbType}'`);
   }
@@ -390,6 +463,34 @@ export async function listForeignKeys(
         }
         return [...grouped.values()];
       });
+    case 'snowflake':
+      return sfQuery(conn, database, async (sfConn) => {
+        const db = sanitizeSnowflakeId(database);
+        const s = sanitizeSnowflakeId(schema);
+        const { rows } = await snowflakeExec(
+          sfConn,
+          `SHOW IMPORTED KEYS IN SCHEMA "${db}"."${s}"`,
+        );
+        const grouped = new Map<string, ForeignKeyInfo>();
+        for (const r of rows) {
+          const key = r['fk_name'] as string;
+          if (!grouped.has(key)) {
+            grouped.set(key, {
+              constraintName: key,
+              fromSchema: r['fk_schema_name'] as string,
+              fromTable: r['fk_table_name'] as string,
+              fromColumns: [],
+              toSchema: r['pk_schema_name'] as string,
+              toTable: r['pk_table_name'] as string,
+              toColumns: [],
+            });
+          }
+          const fk = grouped.get(key)!;
+          fk.fromColumns.push(r['fk_column_name'] as string);
+          fk.toColumns.push(r['pk_column_name'] as string);
+        }
+        return [...grouped.values()];
+      });
     default:
       throw new Error(`Discovery not yet supported for '${conn.dbType}'`);
   }
@@ -437,6 +538,20 @@ export async function getSampleData(
           rows: (rows as Record<string, unknown>[]).map((r) =>
             cols.map((c) => r[c]),
           ),
+        };
+      });
+    case 'snowflake':
+      return sfQuery(conn, database, async (sfConn) => {
+        const db = sanitizeSnowflakeId(database);
+        const s = sanitizeSnowflakeId(schema);
+        const t = sanitizeSnowflakeId(table);
+        const { columns, rows } = await snowflakeExec(
+          sfConn,
+          `SELECT * FROM "${db}"."${s}"."${t}" LIMIT ${limit}`,
+        );
+        return {
+          columns,
+          rows: rows.map((row) => columns.map((col) => row[col])),
         };
       });
     default:
@@ -492,6 +607,38 @@ export async function getColumnStats(
           };
         },
       );
+    case 'snowflake':
+      return sfQuery(conn, database, async (sfConn) => {
+        const db = sanitizeSnowflakeId(database);
+        const s = sanitizeSnowflakeId(schema);
+        const t = sanitizeSnowflakeId(table);
+        const c = sanitizeSnowflakeId(column);
+        const { rows: statsRows } = await snowflakeExec(
+          sfConn,
+          `SELECT COUNT(DISTINCT "${c}") AS "distinctCount",
+                  COUNT(*) - COUNT("${c}") AS "nullCount",
+                  COUNT(*) AS "totalCount",
+                  MIN("${c}")::VARCHAR AS "min",
+                  MAX("${c}")::VARCHAR AS "max"
+           FROM "${db}"."${s}"."${t}"`,
+        );
+        const { rows: sampleRows } = await snowflakeExec(
+          sfConn,
+          `SELECT DISTINCT "${c}"::VARCHAR AS "val"
+           FROM "${db}"."${s}"."${t}"
+           WHERE "${c}" IS NOT NULL
+           LIMIT 10`,
+        );
+        const stats = statsRows[0];
+        return {
+          distinctCount: parseInt(stats['distinctCount'] as string, 10),
+          nullCount: parseInt(stats['nullCount'] as string, 10),
+          totalCount: parseInt(stats['totalCount'] as string, 10),
+          min: stats['min'] ?? undefined,
+          max: stats['max'] ?? undefined,
+          sampleValues: sampleRows.map((r) => r['val']),
+        };
+      });
     default:
       throw new Error(
         `Column stats not yet supported for '${conn.dbType}'`,
@@ -541,5 +688,18 @@ async function mysqlQuery<T>(
     return await fn(connection);
   } finally {
     await connection.end();
+  }
+}
+
+async function sfQuery<T>(
+  conn: ConnectionConfig,
+  database: string | undefined,
+  fn: (sfConn: Awaited<ReturnType<typeof snowflakeConnect>>) => Promise<T>,
+): Promise<T> {
+  const sfConn = await snowflakeConnect(conn, database);
+  try {
+    return await fn(sfConn);
+  } finally {
+    snowflakeDestroy(sfConn);
   }
 }

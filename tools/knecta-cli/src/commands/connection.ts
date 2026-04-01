@@ -57,23 +57,40 @@ export function registerConnectionCommands(program: Command): void {
     .option('-u, --username <username>', 'Username')
     .option('--password <password>', 'Password')
     .option('--ssl', 'Enable SSL', false)
+    .option('--account <account>', 'Snowflake account identifier')
+    .option('--warehouse <warehouse>', 'Snowflake warehouse')
+    .option('--role <role>', 'Snowflake role')
+    .option('--schema <schema>', 'Snowflake default schema')
+    .option('--auth-method <method>', 'Auth method (password, key_pair)')
     .option('--no-interactive', 'Skip interactive prompts')
     .action(async (opts) => {
       try {
         let config: ConnectionConfig;
 
-        if (opts.name && opts.type && opts.host) {
+        if (opts.name && opts.type && (opts.host || opts.account)) {
+          const isSnowflake = opts.type === 'snowflake';
           config = {
             name: opts.name,
             dbType: opts.type as DbType,
-            host: opts.host,
+            host: isSnowflake
+              ? `${opts.account}.snowflakecomputing.com`
+              : opts.host,
             port: opts.port
               ? parseInt(opts.port, 10)
               : DEFAULT_PORTS[opts.type as DbType] || 5432,
             databaseName: opts.database || undefined,
             username: opts.username || undefined,
             password: opts.password || undefined,
-            useSsl: opts.ssl ?? false,
+            useSsl: isSnowflake ? true : (opts.ssl ?? false),
+            options: isSnowflake
+              ? {
+                  account: opts.account,
+                  authMethod: opts.authMethod || 'password',
+                  warehouse: opts.warehouse || undefined,
+                  role: opts.role || undefined,
+                  schema: opts.schema || undefined,
+                }
+              : undefined,
             createdAt: new Date().toISOString(),
           };
         } else {
@@ -177,12 +194,20 @@ export function registerConnectionCommands(program: Command): void {
       log.heading(conn.name);
       log.blank();
       log.label('Type', conn.dbType);
-      log.label('Host', conn.host);
-      log.label('Port', String(conn.port));
+      if (conn.dbType === 'snowflake') {
+        log.label('Account', (conn.options?.account as string) || '(not set)');
+        log.label('Auth', (conn.options?.authMethod as string) || 'password');
+        log.label('Warehouse', (conn.options?.warehouse as string) || '(not set)');
+        log.label('Role', (conn.options?.role as string) || '(not set)');
+        log.label('Schema', (conn.options?.schema as string) || '(not set)');
+      } else {
+        log.label('Host', conn.host);
+        log.label('Port', String(conn.port));
+        log.label('SSL', conn.useSsl ? 'yes' : 'no');
+      }
       log.label('Database', conn.databaseName || '(not set)');
       log.label('Username', conn.username || '(not set)');
       log.label('Password', conn.password ? '••••••••' : '(not set)');
-      log.label('SSL', conn.useSsl ? 'yes' : 'no');
       log.label('Created', conn.createdAt);
     });
 
