@@ -1,0 +1,35 @@
+# =============================================================================
+# Docker Compose - CLI Tool Overlay
+# =============================================================================
+# Usage (from infra/compose folder):
+#   docker compose -f base.compose.yml -f cli.compose.yml run --rm cli
+#   docker compose -f base.compose.yml -f cli.compose.yml run --rm cli connection list
+#   docker compose -f base.compose.yml -f cli.compose.yml run --rm cli model generate
+# =============================================================================
+
+services:
+  cli:
+    build:
+      context: ../../tools/knecta-cli
+      dockerfile: Dockerfile
+    environment:
+      - KNECTA_DB_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-appdb}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY}
+      - LLM_DEFAULT_PROVIDER=${LLM_DEFAULT_PROVIDER}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OPENAI_MODEL=${OPENAI_MODEL}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - ANTHROPIC_MODEL=${ANTHROPIC_MODEL}
+      - AZURE_OPENAI_API_KEY=${AZURE_OPENAI_API_KEY}
+      - AZURE_OPENAI_ENDPOINT=${AZURE_OPENAI_ENDPOINT}
+      - AZURE_OPENAI_DEPLOYMENT=${AZURE_OPENAI_DEPLOYMENT}
+      - AZURE_OPENAI_API_VERSION=${AZURE_OPENAI_API_VERSION}
+    stdin_open: true
+    tty: true
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app-network
+    profiles:
+      - cli
