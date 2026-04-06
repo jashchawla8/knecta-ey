@@ -83,7 +83,7 @@ Unlike simple text-to-SQL that sends one prompt and hopes for the best, Knecta's
 
 - Docker and Docker Compose
 - Google OAuth credentials (for authentication)
-- At least one LLM provider API key (OpenAI, Anthropic, or Azure OpenAI)
+- At least one LLM provider API key (OpenAI, Anthropic, Azure OpenAI, or EY Incubator / EYQ—see [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md))
 
 ### Quick Start
 
@@ -101,6 +101,8 @@ docker compose -f base.compose.yml -f dev.compose.yml up
 ```
 
 The application will be available at **http://localhost:8319**.
+
+For a **from-scratch** walkthrough (secrets, Prisma migrate/seed, EYQ LLM in Docker and Admin UI, CLI notes), see **[docs/GETTING_STARTED.md](docs/GETTING_STARTED.md)**.
 
 ### Service URLs
 
