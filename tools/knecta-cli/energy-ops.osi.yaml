@@ -1,0 +1,1952 @@
+semantic_model:
+  - name: energy_ops Semantic Model
+    description: Semantic model for energy_ops
+    ai_context:
+      instructions: >-
+        The energy_ops semantic model represents upstream operations, including fields, facilities, wells, wellbores,
+        equipment, and both production and allocated volumes. Relationships enable rollups and drilldowns from wellbore
+        → well → facility → field, analysis of production vs allocation, equipment reliability (failures and MTBF), and
+        operational performance (uptime, choke, hours on). Use the defined relationships for aggregations by different
+        operational hierarchies.
+      synonyms:
+        - upstream production
+        - allocation
+        - MTBF
+        - BOPD
+        - wellbore
+        - wellhead
+        - artificial lift
+        - choke
+        - downtime
+        - facility
+    datasets:
+      - name: equipment
+        label: Equipment
+        source: energy_ops.upstream.equipment
+        primary_key:
+          - equipment_id
+        description: >-
+          Master list of production and surface equipment installed at upstream facilities. Tracks identifying tags,
+          facility association, type, manufacturer, model, installation and maintenance dates, operational status, and
+          reliability indicators such as failure count and MTBF (hours). Used for asset inventory, reliability analysis,
+          and maintenance planning.
+        ai_context:
+          synonyms:
+            - Equipment registry
+            - Asset inventory
+            - Equipment master
+            - Production equipment catalog
+            - Field equipment list
+            - Asset catalog
+          instructions: >-
+            This table represents physical equipment assets deployed in upstream operations. Use it to analyze equipment
+            population, status, reliability (failures and MTBF), and to join to facilities and wells for operational
+            insights.
+        fields:
+          - name: equipment_id
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: equipment_id
+            label: Equipment ID
+            description: Unique identifier for the equipment record.
+            ai_context:
+              synonyms:
+                - Equipment key
+                - Asset ID
+                - Equipment identifier
+          - name: equipment_tag
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: equipment_tag
+            label: Equipment Tag
+            description: Human-readable equipment tag or code used in the field and maintenance systems.
+            ai_context:
+              synonyms:
+                - Asset tag
+                - Equipment code
+                - Tag number
+                - Unit tag
+          - name: facility_id
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: facility_id
+            label: Facility ID
+            description: Identifier of the facility where the equipment is installed.
+            ai_context:
+              synonyms:
+                - Site ID
+                - Location ID
+                - Facility key
+          - name: equipment_type
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: equipment_type
+            label: Equipment Type
+            description: Type or category of the equipment (e.g., ESP, Separator, Compressor).
+            ai_context:
+              synonyms:
+                - Asset type
+                - Category
+                - Equipment class
+          - name: manufacturer
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: manufacturer
+            label: Manufacturer
+            description: Original equipment manufacturer (OEM) of the unit.
+            ai_context:
+              synonyms:
+                - Vendor
+                - OEM
+                - Maker
+          - name: model
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: model
+            label: Model
+            description: Manufacturer model designation for the equipment.
+            ai_context:
+              synonyms:
+                - Model number
+                - Product line
+                - Series
+          - name: serial_number
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: serial_number
+            label: Serial Number
+            description: Manufacturer serial number for the specific unit (may be unavailable for some records).
+            ai_context:
+              synonyms:
+                - Serial
+                - S/N
+                - Unit serial
+          - name: install_date
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: install_date
+            dimension:
+              is_time: true
+            label: Install Date
+            description: Date the equipment was installed or commissioned.
+            ai_context:
+              synonyms:
+                - Commissioned date
+                - In-service date
+                - Startup date
+          - name: last_maintenance
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: last_maintenance
+            dimension:
+              is_time: true
+            label: Last Maintenance Date
+            description: Date of the most recent maintenance or service event for the equipment.
+            ai_context:
+              synonyms:
+                - Last service date
+                - Last PM date
+                - Last inspection date
+          - name: status
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: status
+            label: Status
+            description: Current operating status of the equipment (e.g., Running, Degraded, Failed).
+            ai_context:
+              synonyms:
+                - Operating status
+                - Condition
+                - State
+          - name: failure_count
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: failure_count
+            label: Failure Count
+            description: Number of recorded failures for the equipment unit.
+            ai_context:
+              synonyms:
+                - Number of failures
+                - Failure incidents
+                - Breakdown count
+          - name: mtbf_hours
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: mtbf_hours
+            label: MTBF (Hours)
+            description: Mean time between failures for the equipment, measured in hours.
+            ai_context:
+              synonyms:
+                - Mean time between failures
+                - MTBF
+                - Reliability hours
+          - name: created_at
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: created_at
+            dimension:
+              is_time: true
+            label: Record Created At
+            description: Timestamp when the equipment record was created.
+            ai_context:
+              synonyms:
+                - Record created timestamp
+                - Insert time
+                - Created time
+      - name: facility
+        label: Facility
+        source: energy_ops.upstream.facility
+        primary_key:
+          - facility_id
+        description: >-
+          Master data for upstream surface facilities (e.g., processing plants, gathering stations, production
+          platforms, injection stations). Each record captures location, capacity, commissioning date, operating status,
+          and the field the facility serves, enabling linkage to wells, equipment, and operational volumes.
+        ai_context:
+          synonyms:
+            - Facilities
+            - Surface facilities
+            - Field infrastructure
+            - Operating sites
+            - Production facilities
+            - Gathering and processing sites
+            - Surface assets
+          instructions: >-
+            Use this table to analyze and reference upstream surface facilities, including their type, geographic
+            coordinates, capacity (BOPD), commissioning dates, and operational status. It is a central dimension for
+            connecting wells, equipment, and allocated volumes by facility.
+        fields:
+          - name: facility_id
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: facility_id
+            label: Facility ID
+            description: Unique identifier for the surface facility.
+            ai_context:
+              synonyms:
+                - facility key
+                - facility identifier
+                - facility code
+                - site id
+                - location id
+          - name: facility_name
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: facility_name
+            label: Facility Name
+            description: Human-readable name of the facility or site.
+            ai_context:
+              synonyms:
+                - site name
+                - asset name
+                - location name
+                - plant name
+                - facility title
+          - name: field_id
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: field_id
+            label: Field ID
+            description: Identifier of the oil and gas field served by this facility (references upstream.field).
+            ai_context:
+              synonyms:
+                - field key
+                - field identifier
+                - oilfield id
+                - reservoir id
+                - production area id
+          - name: facility_type
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: facility_type
+            label: Facility Type
+            description: >-
+              Category of the facility, such as Processing Plant, Gathering Station, Production Platform, or Injection
+              Station.
+            ai_context:
+              synonyms:
+                - site type
+                - facility category
+                - asset type
+                - plant type
+                - station type
+          - name: latitude
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: latitude
+            label: Latitude
+            description: Facility latitude in decimal degrees (WGS84).
+            ai_context:
+              synonyms:
+                - lat
+                - geo latitude
+                - northing
+                - y coordinate (WGS84)
+                - north-south position
+          - name: longitude
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: longitude
+            label: Longitude
+            description: Facility longitude in decimal degrees (WGS84).
+            ai_context:
+              synonyms:
+                - lon
+                - geo longitude
+                - easting
+                - x coordinate (WGS84)
+                - east-west position
+          - name: capacity_bopd
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: capacity_bopd
+            label: Capacity (BOPD)
+            description: Nameplate or operational processing/throughput capacity in barrels of oil per day for the facility.
+            ai_context:
+              synonyms:
+                - oil capacity
+                - throughput capacity
+                - nameplate capacity
+                - max BOPD
+                - processing capacity
+          - name: commissioning_date
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: commissioning_date
+            dimension:
+              is_time: true
+            label: Commissioning Date
+            description: Date the facility was placed into service or began operating.
+            ai_context:
+              synonyms:
+                - start date
+                - in-service date
+                - online date
+                - go-live date
+                - commission date
+          - name: status
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: status
+            label: Status
+            description: Operational status of the facility (e.g., Operational, Shut-in, Maintenance, Retired).
+            ai_context:
+              synonyms:
+                - operational status
+                - state
+                - activity status
+                - availability
+                - running status
+          - name: created_at
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: created_at
+            dimension:
+              is_time: true
+            label: Created At
+            description: Timestamp when the facility record was created in the system.
+            ai_context:
+              synonyms:
+                - record created
+                - ingest timestamp
+                - inserted at
+                - creation time
+                - row created time
+      - name: field
+        label: Upstream Fields
+        source: energy_ops.upstream.field
+        primary_key:
+          - field_id
+        description: >-
+          Master data for upstream oil and gas fields, including identifiers, location attributes (basin, region,
+          country), commodity classification, discovery date, operating company, and acreage. Used to organize wells and
+          facilities and to support reporting, allocations, and regional analysis.
+        ai_context:
+          synonyms:
+            - Upstream field master
+            - Oil and gas fields
+            - Field registry
+            - Reservoir field catalog
+            - Asset field dimension
+            - Petroleum fields
+            - Field reference data
+          instructions: >-
+            Represents the dimension/master dataset for upstream fields. Use to group wells and facilities by field_id
+            and to filter by basin, region, country, field type, status, and operator for analysis and reporting.
+        fields:
+          - name: field_id
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: field_id
+            label: Field ID
+            description: Unique identifier for the upstream field record.
+            ai_context:
+              synonyms:
+                - Field identifier
+                - Field key
+                - Field number
+          - name: field_name
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: field_name
+            label: Field Name
+            description: Official name of the oil and gas field.
+            ai_context:
+              synonyms:
+                - Field title
+                - Asset field name
+                - Field label
+          - name: basin
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: basin
+            label: Basin
+            description: Geologic basin where the field is located.
+            ai_context:
+              synonyms:
+                - Geologic basin
+                - Play basin
+                - Basin name
+          - name: region
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: region
+            label: Region
+            description: Sub-area or operating region within the basin.
+            ai_context:
+              synonyms:
+                - Operating region
+                - Area
+                - Sub-region
+          - name: country
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: country
+            label: Country
+            description: Country where the field is located.
+            ai_context:
+              synonyms:
+                - Nation
+                - Country name
+                - Sovereign state
+          - name: field_type
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: field_type
+            label: Field Type
+            description: Commodity classification of the field (e.g., Oil, Gas, Mixed).
+            ai_context:
+              synonyms:
+                - Commodity type
+                - Hydrocarbon type
+                - Field category
+          - name: discovery_date
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: discovery_date
+            dimension:
+              is_time: true
+            label: Discovery Date
+            description: Calendar date when the field was discovered.
+            ai_context:
+              synonyms:
+                - Date discovered
+                - First discovery date
+                - Discovery timing
+          - name: status
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: status
+            label: Status
+            description: Operational status of the field (e.g., Active, Inactive, Shut-in).
+            ai_context:
+              synonyms:
+                - Field status
+                - Operational status
+                - Lifecycle status
+          - name: operator
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: operator
+            label: Operator
+            description: Current operating company responsible for the field.
+            ai_context:
+              synonyms:
+                - Operating company
+                - Operator name
+                - Field operator
+          - name: total_area_acres
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: total_area_acres
+            label: Total Area (acres)
+            description: Total surface area of the field, measured in acres.
+            ai_context:
+              synonyms:
+                - Acreage
+                - Field area
+                - Gross acres
+          - name: created_at
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: created_at
+            dimension:
+              is_time: true
+            label: Record Created At
+            description: Timestamp when this field record was created.
+            ai_context:
+              synonyms:
+                - Created timestamp
+                - Insert time
+                - Load timestamp
+      - name: upstream_operational_allocated_volume
+        label: Upstream Operational Allocated Volume
+        source: energy_ops.upstream.upstream_operational_allocated_volume
+        primary_key:
+          - allocation_id
+        description: >-
+          Daily operational allocation results for upstream production, capturing allocated oil, gas, and water volumes
+          by facility and field, the allocation method used, and record creation time. This dataset supports production
+          reporting, allocation validation, and performance analysis across facilities and fields.
+        ai_context:
+          synonyms:
+            - Upstream allocated volumes
+            - Production allocation results
+            - Facility daily allocations
+            - Oil gas water allocation
+            - Operational production splits
+            - Well test allocations
+          instructions: >-
+            Use this table to analyze daily allocated production volumes (oil, gas, water) by facility and field in
+            upstream operations, including the allocation method applied.
+        fields:
+          - name: allocation_id
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: allocation_id
+            label: Allocation ID
+            description: Unique identifier for a single operational allocation record.
+            ai_context:
+              synonyms:
+                - allocation record id
+                - allocation key
+                - allocation reference
+                - op alloc id
+                - allocation identifier
+          - name: facility_id
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: facility_id
+            label: Facility ID
+            description: Identifier of the facility to which production volumes are allocated.
+            ai_context:
+              synonyms:
+                - plant id
+                - site id
+                - processing facility id
+                - gathering center id
+                - facility code
+          - name: field_id
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: field_id
+            label: Field ID
+            description: Identifier of the hydrocarbon field associated with the allocation.
+            ai_context:
+              synonyms:
+                - reservoir field id
+                - asset id
+                - block id
+                - field code
+                - play id
+          - name: allocation_date
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: allocation_date
+            dimension:
+              is_time: true
+            label: Allocation Date
+            description: Production day for which volumes were allocated.
+            ai_context:
+              synonyms:
+                - production date
+                - day
+                - business date
+                - allocation day
+                - reporting date
+          - name: allocated_oil_bbl
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: allocated_oil_bbl
+            label: Allocated Oil (bbl)
+            description: Allocated crude oil volume in barrels (bbl) for the given facility, field, and date.
+            ai_context:
+              synonyms:
+                - oil volume allocated
+                - allocated crude barrels
+                - oil bbls
+                - net oil allocation
+                - allocated oil quantity
+          - name: allocated_gas_mcf
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: allocated_gas_mcf
+            label: Allocated Gas (Mcf)
+            description: Allocated natural gas volume in thousand cubic feet (Mcf) for the given facility, field, and date.
+            ai_context:
+              synonyms:
+                - gas volume allocated
+                - allocated gas mcf
+                - net gas allocation
+                - gas quantity
+                - allocated gas volume
+          - name: allocated_water_bbl
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: allocated_water_bbl
+            label: Allocated Water (bbl)
+            description: Allocated produced water volume in barrels (bbl) for the given facility, field, and date.
+            ai_context:
+              synonyms:
+                - water volume allocated
+                - produced water barrels
+                - water bbls
+                - water allocation
+                - allocated water quantity
+          - name: allocation_method
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: allocation_method
+            label: Allocation Method
+            description: Methodology used to allocate volumes (e.g., Well Test).
+            ai_context:
+              synonyms:
+                - allocation technique
+                - split method
+                - allocation basis
+                - allocation algorithm
+                - methodology
+          - name: created_at
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: created_at
+            dimension:
+              is_time: true
+            label: Record Created At
+            description: Timestamp when the allocation record was created in the system.
+            ai_context:
+              synonyms:
+                - insert timestamp
+                - created timestamp
+                - load time
+                - record creation time
+                - ingest time
+      - name: upstream_operational_production_volume
+        label: Upstream Operational Production Volume
+        source: energy_ops.upstream.upstream_operational_production_volume
+        primary_key:
+          - production_id
+        description: >-
+          Daily, per-well operational production records capturing oil, gas, and water volumes, operating hours, choke
+          settings, and downtime information. Each row represents a single well (and optional wellbore) for a specific
+          production date.
+        ai_context:
+          synonyms:
+            - Daily well production volumes
+            - Upstream production data
+            - Oil gas water daily volumes
+            - Operational production records
+            - Well daily output
+          instructions: >-
+            Use this dataset to analyze daily well-level production (oil/gas/water), operating hours, and downtime
+            across wells and wellbores for upstream operations.
+        fields:
+          - name: production_id
+            label: Production Record ID
+            description: Unique identifier for a daily production record.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: production_id
+            ai_context:
+              synonyms:
+                - production record key
+                - production entry id
+                - record id
+          - name: well_id
+            label: Well ID
+            description: Identifier of the well associated with this production record; references upstream.well.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: well_id
+            ai_context:
+              synonyms:
+                - well identifier
+                - well number
+                - well key
+          - name: wellbore_id
+            label: Wellbore ID
+            description: Identifier of the wellbore associated with this production record; references upstream.wellbore.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: wellbore_id
+            ai_context:
+              synonyms:
+                - borehole id
+                - wellbore key
+                - bore id
+          - name: production_date
+            label: Production Date
+            description: The production day for which volumes and operating data were recorded.
+            dimension:
+              is_time: true
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: production_date
+            ai_context:
+              synonyms:
+                - production day
+                - reporting date
+                - activity date
+          - name: oil_volume_bbl
+            label: Oil Volume (bbl)
+            description: Daily oil produced, measured in barrels.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: oil_volume_bbl
+            ai_context:
+              synonyms:
+                - oil produced (bbl)
+                - daily oil barrels
+                - oil volume barrels
+          - name: gas_volume_mcf
+            label: Gas Volume (Mcf)
+            description: Daily gas produced, measured in thousand cubic feet (Mcf).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: gas_volume_mcf
+            ai_context:
+              synonyms:
+                - gas produced (Mcf)
+                - daily gas volume
+                - gas Mcf
+          - name: water_volume_bbl
+            label: Water Volume (bbl)
+            description: Daily produced water volume, measured in barrels.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: water_volume_bbl
+            ai_context:
+              synonyms:
+                - water produced (bbl)
+                - produced water
+                - water volume barrels
+          - name: choke_size_64ths
+            label: Choke Size (64ths)
+            description: Choke size setting expressed in 64ths of an inch.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: choke_size_64ths
+            ai_context:
+              synonyms:
+                - wellhead choke (64ths)
+                - choke setting
+                - choke size
+          - name: hours_on
+            label: Producing Hours
+            description: Number of hours the well produced during the production day.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: hours_on
+            ai_context:
+              synonyms:
+                - run time (hours)
+                - uptime hours
+                - operating hours
+          - name: downtime_hours
+            label: Downtime Hours
+            description: Number of hours the well was down (not producing) during the production day.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: downtime_hours
+            ai_context:
+              synonyms:
+                - non-productive time (hours)
+                - NPT hours
+                - down hours
+          - name: downtime_reason
+            label: Downtime Reason
+            description: Reason for downtime on the production day, if any.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: downtime_reason
+            ai_context:
+              synonyms:
+                - NPT reason
+                - downtime cause
+                - outage reason
+          - name: created_at
+            label: Record Created At
+            description: Timestamp when the production record was created.
+            dimension:
+              is_time: true
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: created_at
+            ai_context:
+              synonyms:
+                - record timestamp
+                - ingest time
+                - created timestamp
+      - name: well
+        label: Wells
+        source: energy_ops.upstream.well
+        primary_key:
+          - well_id
+        description: >-
+          Master data for upstream wells, including internal and regulatory identifiers, type and status, key lifecycle
+          dates, surface location, measured depth, and links to field, facility, and primary equipment. Serves as the
+          authoritative registry for wells used across operations, production, and engineering analytics.
+        ai_context:
+          synonyms:
+            - Wells master
+            - Well registry
+            - Well master data
+            - Upstream wells
+            - Well directory
+            - Oil and gas wells
+            - Well reference table
+          instructions: >-
+            This table holds the canonical well records for upstream operations with API numbers, lifecycle dates
+            (spud/completion), type, status, location, depth, and relationships to fields, facilities, and equipment.
+            Use it as a dimension table for joining to production and wellbore datasets.
+        fields:
+          - name: well_id
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: well_id
+            label: Well ID
+            description: Surrogate primary key for the well record.
+            ai_context:
+              synonyms:
+                - Well key
+                - Internal well ID
+                - Well identifier
+                - Well PK
+          - name: well_name
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: well_name
+            label: Well Name
+            description: Business-facing name/designation of the well.
+            ai_context:
+              synonyms:
+                - Well label
+                - Well designation
+                - Well title
+                - Well short name
+          - name: api_number
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: api_number
+            label: API Number
+            description: Official API well number assigned by the regulator.
+            ai_context:
+              synonyms:
+                - API
+                - API ID
+                - API well number
+                - Regulatory well ID
+          - name: field_id
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: field_id
+            label: Field ID
+            description: Identifier of the oil and gas field the well belongs to.
+            ai_context:
+              synonyms:
+                - Field key
+                - Reservoir field ID
+                - Field identifier
+                - Producing field
+          - name: facility_id
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: facility_id
+            label: Facility ID
+            description: Identifier of the surface facility/site/pad hosting the wellhead.
+            ai_context:
+              synonyms:
+                - Site ID
+                - Pad ID
+                - Facility key
+                - Surface facility
+          - name: well_type
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: well_type
+            label: Well Type
+            description: Type/category of the well (e.g., Production, Injection).
+            ai_context:
+              synonyms:
+                - Well category
+                - Type of well
+                - Well class
+                - Purpose
+          - name: spud_date
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: spud_date
+            dimension:
+              is_time: true
+            label: Spud Date
+            description: Date the well was spudded (drilling started).
+            ai_context:
+              synonyms:
+                - Drilling start date
+                - Spud
+                - Spud day
+                - Spud datetime
+          - name: completion_date
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: completion_date
+            dimension:
+              is_time: true
+            label: Completion Date
+            description: Date the well was completed and ready for operations.
+            ai_context:
+              synonyms:
+                - Well completion date
+                - Date completed
+                - Completion
+                - Completion datetime
+          - name: status
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: status
+            label: Well Status
+            description: Operational/lifecycle status of the well (e.g., Active).
+            ai_context:
+              synonyms:
+                - Lifecycle status
+                - Operational status
+                - Status code
+                - State
+          - name: latitude
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: latitude
+            label: Latitude
+            description: Surface latitude of the well site in WGS84 decimal degrees.
+            ai_context:
+              synonyms:
+                - Lat
+                - Surface latitude
+                - Geo latitude
+                - Latitude (deg)
+          - name: longitude
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: longitude
+            label: Longitude
+            description: Surface longitude of the well site in WGS84 decimal degrees.
+            ai_context:
+              synonyms:
+                - Long
+                - Surface longitude
+                - Geo longitude
+                - Longitude (deg)
+          - name: total_depth_ft
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: total_depth_ft
+            label: Total Depth (ft)
+            description: Total measured depth of the well in feet.
+            ai_context:
+              synonyms:
+                - TD
+                - Measured depth (ft)
+                - Total measured depth
+                - MD (ft)
+          - name: artificial_lift
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: artificial_lift
+            label: Artificial Lift
+            description: Artificial lift method used for the well (e.g., ESP), if any.
+            ai_context:
+              synonyms:
+                - Lift method
+                - Artificial lift type
+                - AL type
+                - Lift system
+          - name: primary_equipment_id
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: primary_equipment_id
+            label: Primary Equipment ID
+            description: Identifier of the primary equipment associated with the well.
+            ai_context:
+              synonyms:
+                - Primary equipment
+                - Equipment key
+                - Main equipment ID
+                - Equipment identifier
+          - name: created_at
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: created_at
+            dimension:
+              is_time: true
+            label: Created At
+            description: Timestamp when the well record was created.
+            ai_context:
+              synonyms:
+                - Record created time
+                - Insert timestamp
+                - Creation time
+                - Created timestamp
+      - name: wellbore
+        label: Wellbore
+        source: energy_ops.upstream.wellbore
+        primary_key:
+          - wellbore_id
+        description: >-
+          Master list of wellbores for each well, including identifiers, trajectory parameters (kickoff depth, total
+          depth, azimuth, inclination), target formation, type (e.g., Primary, Sidetrack), operational status, and
+          record creation time. Used to plan, track, and analyze drilling and production at the wellbore level and to
+          relate operational data to specific wellbores.
+        ai_context:
+          synonyms:
+            - Wellbore Catalog
+            - Borehole Registry
+            - Well Trajectory Inventory
+            - Well Branch Master
+            - Lateral Index
+            - Borehole Directory
+            - Wellbore Master Data
+          instructions: >-
+            Use this table to analyze wellbore-level attributes and status, link production/operational facts via
+            wellbore_id, and group wellbores by parent well or target formation.
+        fields:
+          - name: wellbore_id
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: wellbore_id
+            label: Wellbore ID
+            description: Unique identifier for the wellbore record.
+            ai_context:
+              synonyms:
+                - Wellbore Identifier
+                - Wellbore Key
+                - Borehole ID
+                - WB ID
+                - Wellbore Number
+          - name: wellbore_name
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: wellbore_name
+            label: Wellbore Name
+            description: Business name or code assigned to the wellbore (e.g., WCA-H001-WB1).
+            ai_context:
+              synonyms:
+                - Borehole Name
+                - Wellbore Code
+                - Wellbore Label
+                - Wellbore Designator
+                - Wellbore Alias
+          - name: well_id
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: well_id
+            label: Well ID
+            description: Identifier of the parent well that this wellbore belongs to.
+            ai_context:
+              synonyms:
+                - Parent Well ID
+                - Well Identifier
+                - Well Key
+                - Well Number
+                - Well Primary Key
+          - name: wellbore_type
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: wellbore_type
+            label: Wellbore Type
+            description: Type of wellbore, such as Primary or Sidetrack.
+            ai_context:
+              synonyms:
+                - Borehole Type
+                - Trajectory Type
+                - Branch Type
+                - Wellbore Classification
+                - Lateral Type
+          - name: kickoff_depth_ft
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: kickoff_depth_ft
+            label: Kickoff Depth (ft)
+            description: Measured depth in feet at which the wellbore deviates from vertical (KOP).
+            ai_context:
+              synonyms:
+                - KOP Depth
+                - Kickoff Point Depth
+                - Curve Start Depth
+                - KOP MD
+                - Kickoff MD
+          - name: total_depth_ft
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: total_depth_ft
+            label: Total Depth (ft)
+            description: Final measured depth (MD) in feet reached by the wellbore.
+            ai_context:
+              synonyms:
+                - TD
+                - Measured Total Depth
+                - Final Depth
+                - MD TD
+                - End Depth
+          - name: azimuth_deg
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: azimuth_deg
+            label: Azimuth (deg)
+            description: Azimuth bearing of the wellbore trajectory in degrees.
+            ai_context:
+              synonyms:
+                - Bearing
+                - Heading
+                - Azimuth Angle
+                - Compass Direction
+                - Directional Azimuth
+          - name: inclination_deg
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: inclination_deg
+            label: Inclination (deg)
+            description: Inclination angle from vertical of the wellbore trajectory in degrees.
+            ai_context:
+              synonyms:
+                - Tilt Angle
+                - Deviation Angle
+                - Inclination Angle
+                - Wellbore Dip
+                - Well Angle
+          - name: target_formation
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: target_formation
+            label: Target Formation
+            description: Geologic formation targeted by the wellbore (e.g., Wolfcamp A or B).
+            ai_context:
+              synonyms:
+                - Reservoir Target
+                - Formation Name
+                - Pay Zone
+                - Geologic Target
+                - Target Horizon
+          - name: status
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: status
+            label: Wellbore Status
+            description: Operational status of the wellbore, such as Active, Suspended, or Abandoned.
+            ai_context:
+              synonyms:
+                - Lifecycle Status
+                - Activity Status
+                - Operational State
+                - Status Code
+                - Wellbore State
+          - name: created_at
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: created_at
+            dimension:
+              is_time: true
+            label: Created At
+            description: Timestamp when the wellbore record was created.
+            ai_context:
+              synonyms:
+                - Creation Time
+                - Inserted At
+                - Record Timestamp
+                - Created Timestamp
+                - Load Time
+    relationships:
+      - name: equipment_facility
+        from: equipment
+        to: facility
+        from_columns:
+          - facility_id
+        to_columns:
+          - facility_id
+        ai_context:
+          source: >-
+            Declared FK equipment_facility_id_fkey: energy_ops.upstream.equipment.facility_id →
+            energy_ops.upstream.facility.facility_id
+          confidence: high
+      - name: facility_field
+        from: facility
+        to: field
+        from_columns:
+          - field_id
+        to_columns:
+          - field_id
+        ai_context:
+          source: >-
+            Declared FK facility_field_id_fkey: energy_ops.upstream.facility.field_id →
+            energy_ops.upstream.field.field_id
+          confidence: high
+      - name: allocated_volume_facility
+        from: upstream_operational_allocated_volume
+        to: facility
+        from_columns:
+          - facility_id
+        to_columns:
+          - facility_id
+        ai_context:
+          source: >-
+            Declared FK upstream_operational_allocated_volume_facility_id_fkey:
+            energy_ops.upstream.upstream_operational_allocated_volume.facility_id →
+            energy_ops.upstream.facility.facility_id
+          confidence: high
+      - name: allocated_volume_field
+        from: upstream_operational_allocated_volume
+        to: field
+        from_columns:
+          - field_id
+        to_columns:
+          - field_id
+        ai_context:
+          source: >-
+            Declared FK upstream_operational_allocated_volume_field_id_fkey:
+            energy_ops.upstream.upstream_operational_allocated_volume.field_id → energy_ops.upstream.field.field_id
+          confidence: high
+      - name: production_volume_well
+        from: upstream_operational_production_volume
+        to: well
+        from_columns:
+          - well_id
+        to_columns:
+          - well_id
+        ai_context:
+          source: >-
+            Declared FK upstream_operational_production_volume_well_id_fkey:
+            energy_ops.upstream.upstream_operational_production_volume.well_id → energy_ops.upstream.well.well_id
+          confidence: high
+      - name: production_volume_wellbore
+        from: upstream_operational_production_volume
+        to: wellbore
+        from_columns:
+          - wellbore_id
+        to_columns:
+          - wellbore_id
+        ai_context:
+          source: >-
+            Declared FK upstream_operational_production_volume_wellbore_id_fkey:
+            energy_ops.upstream.upstream_operational_production_volume.wellbore_id →
+            energy_ops.upstream.wellbore.wellbore_id
+          confidence: high
+      - name: well_facility
+        from: well
+        to: facility
+        from_columns:
+          - facility_id
+        to_columns:
+          - facility_id
+        ai_context:
+          source: >-
+            Declared FK well_facility_id_fkey: energy_ops.upstream.well.facility_id →
+            energy_ops.upstream.facility.facility_id
+          confidence: high
+      - name: well_field
+        from: well
+        to: field
+        from_columns:
+          - field_id
+        to_columns:
+          - field_id
+        ai_context:
+          source: 'Declared FK well_field_id_fkey: energy_ops.upstream.well.field_id → energy_ops.upstream.field.field_id'
+          confidence: high
+      - name: well_primary_equipment
+        from: well
+        to: equipment
+        from_columns:
+          - primary_equipment_id
+        to_columns:
+          - equipment_id
+        ai_context:
+          source: >-
+            Declared FK well_primary_equipment_id_fkey: energy_ops.upstream.well.primary_equipment_id →
+            energy_ops.upstream.equipment.equipment_id
+          confidence: high
+      - name: wellbore_well
+        from: wellbore
+        to: well
+        from_columns:
+          - well_id
+        to_columns:
+          - well_id
+        ai_context:
+          source: 'Declared FK wellbore_well_id_fkey: energy_ops.upstream.wellbore.well_id → energy_ops.upstream.well.well_id'
+          confidence: high
+    metrics:
+      - name: total_equipment
+        label: Total Equipment
+        description: Total count of equipment records.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(upstream.equipment.equipment_id)
+      - name: distinct_equipment
+        label: Distinct Equipment
+        description: Count of distinct equipment IDs.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT upstream.equipment.equipment_id)
+      - name: distinct_facilities_with_equipment
+        label: Facilities with Equipment
+        description: Count of distinct facilities that have equipment records.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT upstream.equipment.facility_id)
+      - name: distinct_equipment_types
+        label: Distinct Equipment Types
+        description: Count of distinct equipment types.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT upstream.equipment.equipment_type)
+      - name: distinct_manufacturers
+        label: Distinct Manufacturers
+        description: Count of distinct equipment manufacturers (OEMs).
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT upstream.equipment.manufacturer)
+      - name: sum_failure_count
+        label: Total Failures
+        description: Sum of recorded equipment failures.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(COALESCE(upstream.equipment.failure_count, 0))
+      - name: avg_failure_count
+        label: Average Failures per Equipment
+        description: Average number of failures per equipment record.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(COALESCE(upstream.equipment.failure_count, 0))
+      - name: sum_mtbf_hours
+        label: Total MTBF Hours
+        description: Sum of MTBF hours across equipment records.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(upstream.equipment.mtbf_hours)
+      - name: avg_mtbf_hours
+        label: Average MTBF Hours
+        description: Average mean time between failures (in hours) across equipment.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(upstream.equipment.mtbf_hours)
+      - name: running_equipment_count
+        label: Running Equipment
+        description: Count of equipment with status = 'Running'.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN upstream.equipment.status = 'Running' THEN 1 ELSE 0 END)
+      - name: failed_equipment_count
+        label: Failed Equipment
+        description: Count of equipment with status = 'Failed'.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN upstream.equipment.status = 'Failed' THEN 1 ELSE 0 END)
+      - name: degraded_equipment_count
+        label: Degraded Equipment
+        description: Count of equipment with status = 'Degraded'.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN upstream.equipment.status = 'Degraded' THEN 1 ELSE 0 END)
+      - name: at_risk_equipment_count
+        label: At-Risk Equipment
+        description: Count of equipment that is Degraded or Failed.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN upstream.equipment.status IN ('Degraded', 'Failed') THEN 1 ELSE 0 END)
+      - name: facility_count
+        label: Facility Count
+        description: Number of unique facilities.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT upstream.facility.facility_id)
+      - name: operational_facilities_count
+        label: Operational Facilities
+        description: Count of facilities with status 'Operational'.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN upstream.facility.status = 'Operational' THEN 1 ELSE 0 END)
+      - name: non_operational_facilities_count
+        label: Non-Operational Facilities
+        description: Count of facilities that are not 'Operational'.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN upstream.facility.status <> 'Operational' THEN 1 ELSE 0 END)
+      - name: total_capacity_bopd
+        label: Total Capacity (BOPD)
+        description: Sum of facility capacities in barrels of oil per day.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(upstream.facility.capacity_bopd)
+      - name: average_capacity_bopd
+        label: Average Capacity (BOPD)
+        description: Average facility capacity in barrels of oil per day.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(upstream.facility.capacity_bopd)
+      - name: field_count
+        label: Field Count
+        description: Total number of field records.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(upstream.field.field_id)
+      - name: distinct_field_count
+        label: Distinct Field Count
+        description: Number of distinct fields by unique identifier.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT upstream.field.field_id)
+      - name: active_field_count
+        label: Active Field Count
+        description: Number of fields currently marked as Active.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN upstream.field.status = 'Active' THEN 1 ELSE 0 END)
+      - name: non_active_field_count
+        label: Non-Active Field Count
+        description: Number of fields not marked as Active (e.g., Inactive, Shut-in).
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN upstream.field.status <> 'Active' THEN 1 ELSE 0 END)
+      - name: sum_total_area_acres
+        label: Total Area (Acres)
+        description: Sum of total field area in acres.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(upstream.field.total_area_acres)
+      - name: avg_total_area_acres
+        label: Average Field Area (Acres)
+        description: Average total field area in acres.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(upstream.field.total_area_acres)
+      - name: total_allocated_oil_bbl
+        label: Total Allocated Oil (bbl)
+        description: Sum of allocated oil volumes in barrels.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(upstream.upstream_operational_allocated_volume.allocated_oil_bbl)
+      - name: avg_allocated_oil_bbl
+        label: Average Allocated Oil (bbl)
+        description: Average allocated oil volume per allocation record in barrels.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(upstream.upstream_operational_allocated_volume.allocated_oil_bbl)
+      - name: total_allocated_gas_mcf
+        label: Total Allocated Gas (Mcf)
+        description: Sum of allocated gas volumes in thousand cubic feet (Mcf).
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(upstream.upstream_operational_allocated_volume.allocated_gas_mcf)
+      - name: avg_allocated_gas_mcf
+        label: Average Allocated Gas (Mcf)
+        description: Average allocated gas volume per allocation record in thousand cubic feet (Mcf).
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(upstream.upstream_operational_allocated_volume.allocated_gas_mcf)
+      - name: total_allocated_water_bbl
+        label: Total Allocated Water (bbl)
+        description: Sum of allocated produced water volumes in barrels.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(upstream.upstream_operational_allocated_volume.allocated_water_bbl)
+      - name: avg_allocated_water_bbl
+        label: Average Allocated Water (bbl)
+        description: Average allocated produced water volume per allocation record in barrels.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(upstream.upstream_operational_allocated_volume.allocated_water_bbl)
+      - name: allocated_gor_mcf_per_bbl
+        label: Allocated GOR (Mcf/bbl)
+        description: Gas-Oil Ratio calculated as total allocated gas divided by total allocated oil.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: >-
+                SUM(upstream.upstream_operational_allocated_volume.allocated_gas_mcf) /
+                NULLIF(SUM(upstream.upstream_operational_allocated_volume.allocated_oil_bbl), 0)
+      - name: water_cut_ratio
+        label: Water Cut (ratio)
+        description: >-
+          Water cut calculated as total allocated water divided by total allocated liquids (oil + water). Returns a 0–1
+          ratio.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: >-
+                SUM(upstream.upstream_operational_allocated_volume.allocated_water_bbl) /
+                NULLIF(SUM(upstream.upstream_operational_allocated_volume.allocated_water_bbl) +
+                SUM(upstream.upstream_operational_allocated_volume.allocated_oil_bbl), 0)
+      - name: allocation_count
+        label: Allocation Count
+        description: Number of distinct allocation records.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT upstream.upstream_operational_allocated_volume.allocation_id)
+      - name: facility_count
+        label: Facility Count
+        description: Number of distinct facilities represented in the allocations.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT upstream.upstream_operational_allocated_volume.facility_id)
+      - name: field_count
+        label: Field Count
+        description: Number of distinct fields represented in the allocations.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT upstream.upstream_operational_allocated_volume.field_id)
+      - name: records_count
+        label: Production Records Count
+        description: Total number of production records.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(upstream.upstream_operational_production_volume.production_id)
+      - name: distinct_wells
+        label: Distinct Wells
+        description: Number of unique wells in the selected data.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT upstream.upstream_operational_production_volume.well_id)
+      - name: distinct_wellbores
+        label: Distinct Wellbores
+        description: Number of unique wellbores in the selected data.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT upstream.upstream_operational_production_volume.wellbore_id)
+      - name: total_oil_bbl
+        label: Total Oil (bbl)
+        description: Sum of oil produced (barrels).
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(upstream.upstream_operational_production_volume.oil_volume_bbl)
+      - name: total_gas_mcf
+        label: Total Gas (Mcf)
+        description: Sum of gas produced (Mcf).
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(upstream.upstream_operational_production_volume.gas_volume_mcf)
+      - name: total_water_bbl
+        label: Total Water (bbl)
+        description: Sum of produced water (barrels).
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(upstream.upstream_operational_production_volume.water_volume_bbl)
+      - name: avg_daily_oil_bbl
+        label: Average Daily Oil (bbl)
+        description: Average oil volume per production record (barrels).
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(upstream.upstream_operational_production_volume.oil_volume_bbl)
+      - name: avg_daily_gas_mcf
+        label: Average Daily Gas (Mcf)
+        description: Average gas volume per production record (Mcf).
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(upstream.upstream_operational_production_volume.gas_volume_mcf)
+      - name: avg_daily_water_bbl
+        label: Average Daily Water (bbl)
+        description: Average produced water volume per production record (barrels).
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(upstream.upstream_operational_production_volume.water_volume_bbl)
+      - name: avg_choke_size_64ths
+        label: Average Choke Size (64ths)
+        description: Average choke size setting (in 64ths of an inch).
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(upstream.upstream_operational_production_volume.choke_size_64ths)
+      - name: total_producing_hours
+        label: Total Producing Hours
+        description: Sum of hours wells were producing.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(upstream.upstream_operational_production_volume.hours_on)
+      - name: avg_producing_hours
+        label: Average Producing Hours
+        description: Average producing hours per production record.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(upstream.upstream_operational_production_volume.hours_on)
+      - name: total_downtime_hours
+        label: Total Downtime Hours
+        description: Sum of downtime hours.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(upstream.upstream_operational_production_volume.downtime_hours)
+      - name: avg_downtime_hours
+        label: Average Downtime Hours
+        description: Average downtime hours per production record.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(upstream.upstream_operational_production_volume.downtime_hours)
+      - name: downtime_events_count
+        label: Downtime Events
+        description: Count of records with downtime (hours > 0 or a non-null reason).
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: >-
+                SUM(CASE WHEN upstream.upstream_operational_production_volume.downtime_hours > 0 OR
+                upstream.upstream_operational_production_volume.downtime_reason IS NOT NULL THEN 1 ELSE 0 END)
+      - name: uptime_rate
+        label: Uptime Rate
+        description: Ratio of producing hours to total hours (producing + downtime).
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: >-
+                SUM(upstream.upstream_operational_production_volume.hours_on) /
+                NULLIF(SUM(upstream.upstream_operational_production_volume.hours_on) +
+                SUM(upstream.upstream_operational_production_volume.downtime_hours), 0)
+      - name: oil_cut_pct
+        label: Oil Cut (%)
+        description: Oil fraction of total liquids (oil + water) expressed as a percentage.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: >-
+                100.0 * SUM(upstream.upstream_operational_production_volume.oil_volume_bbl) /
+                NULLIF(SUM(upstream.upstream_operational_production_volume.oil_volume_bbl) +
+                SUM(upstream.upstream_operational_production_volume.water_volume_bbl), 0)
+      - name: water_cut_pct
+        label: Water Cut (%)
+        description: Water fraction of total liquids (oil + water) expressed as a percentage.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: >-
+                100.0 * SUM(upstream.upstream_operational_production_volume.water_volume_bbl) /
+                NULLIF(SUM(upstream.upstream_operational_production_volume.oil_volume_bbl) +
+                SUM(upstream.upstream_operational_production_volume.water_volume_bbl), 0)
+      - name: gas_oil_ratio_scf_per_bbl
+        label: Gas-Oil Ratio (scf/bbl)
+        description: Gas-oil ratio calculated as total gas (in scf) divided by total oil (in bbl).
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: >-
+                (1000.0 * SUM(upstream.upstream_operational_production_volume.gas_volume_mcf)) /
+                NULLIF(SUM(upstream.upstream_operational_production_volume.oil_volume_bbl), 0)
+      - name: count_wells
+        label: Wells
+        description: Number of unique wells.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT upstream.well.well_id)
+      - name: count_distinct_api_numbers
+        label: Distinct API Numbers
+        description: Number of unique API well numbers.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT upstream.well.api_number)
+      - name: count_facilities_with_wells
+        label: Facilities with Wells
+        description: Number of distinct facilities that have at least one well.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT upstream.well.facility_id)
+      - name: count_fields_with_wells
+        label: Fields with Wells
+        description: Number of distinct fields that have at least one well.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT upstream.well.field_id)
+      - name: avg_total_depth_ft
+        label: Average Total Depth (ft)
+        description: Average total measured depth of wells in feet.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(upstream.well.total_depth_ft)
+      - name: count_active_wells
+        label: Active Wells
+        description: Number of wells with status = 'Active'.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN upstream.well.status = 'Active' THEN 1 ELSE 0 END)
+      - name: count_non_active_wells
+        label: Non-Active Wells
+        description: Number of wells with a status other than 'Active'.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN upstream.well.status <> 'Active' THEN 1 ELSE 0 END)
+      - name: total_wellbores
+        label: Total Wellbores
+        description: Count of all wellbores.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(upstream.wellbore.wellbore_id)
+      - name: distinct_wellbores
+        label: Distinct Wellbores
+        description: Count of distinct wellbore identifiers.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT upstream.wellbore.wellbore_id)
+      - name: distinct_wells
+        label: Distinct Wells
+        description: Count of distinct parent wells represented by the wellbores.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT upstream.wellbore.well_id)
+      - name: active_wellbores
+        label: Active Wellbores
+        description: Count of wellbores with status = 'Active'.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN upstream.wellbore.status = 'Active' THEN 1 ELSE 0 END)
+      - name: avg_total_depth_ft
+        label: Average Total Depth (ft)
+        description: Average total measured depth of wellbores in feet.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(upstream.wellbore.total_depth_ft)
+      - name: sum_total_depth_ft
+        label: Sum of Total Depth (ft)
+        description: Sum of total measured depths of wellbores in feet.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(upstream.wellbore.total_depth_ft)
+      - name: avg_kickoff_depth_ft
+        label: Average Kickoff Depth (ft)
+        description: Average kickoff (KOP) depth in feet where wellbores deviate from vertical.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(upstream.wellbore.kickoff_depth_ft)
+      - name: sum_kickoff_depth_ft
+        label: Sum of Kickoff Depth (ft)
+        description: Sum of kickoff (KOP) depths in feet across wellbores.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(upstream.wellbore.kickoff_depth_ft)
+      - name: avg_azimuth_deg
+        label: Average Azimuth (deg)
+        description: Average azimuth bearing of wellbore trajectories in degrees.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(upstream.wellbore.azimuth_deg)
+      - name: avg_inclination_deg
+        label: Average Inclination (deg)
+        description: Average inclination angle from vertical of wellbore trajectories in degrees.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(upstream.wellbore.inclination_deg)
+      - name: total_produced_oil_bbl
+        expression: SUM(energy_ops.upstream.upstream_operational_production_volume.oil_volume_bbl)
+      - name: total_produced_gas_mcf
+        expression: SUM(energy_ops.upstream.upstream_operational_production_volume.gas_volume_mcf)
+      - name: total_produced_water_bbl
+        expression: SUM(energy_ops.upstream.upstream_operational_production_volume.water_volume_bbl)
+      - name: total_allocated_oil_bbl
+        expression: SUM(energy_ops.upstream.upstream_operational_allocated_volume.allocated_oil_bbl)
+      - name: total_allocated_gas_mcf
+        expression: SUM(energy_ops.upstream.upstream_operational_allocated_volume.allocated_gas_mcf)
+      - name: total_allocated_water_bbl
+        expression: SUM(energy_ops.upstream.upstream_operational_allocated_volume.allocated_water_bbl)
+      - name: oil_allocation_to_production_ratio
+        expression: >-
+          NULLIF(SUM(energy_ops.upstream.upstream_operational_allocated_volume.allocated_oil_bbl),0) /
+          NULLIF(SUM(energy_ops.upstream.upstream_operational_production_volume.oil_volume_bbl),0)
+      - name: gas_allocation_to_production_ratio
+        expression: >-
+          NULLIF(SUM(energy_ops.upstream.upstream_operational_allocated_volume.allocated_gas_mcf),0) /
+          NULLIF(SUM(energy_ops.upstream.upstream_operational_production_volume.gas_volume_mcf),0)
+      - name: water_allocation_to_production_ratio
+        expression: >-
+          NULLIF(SUM(energy_ops.upstream.upstream_operational_allocated_volume.allocated_water_bbl),0) /
+          NULLIF(SUM(energy_ops.upstream.upstream_operational_production_volume.water_volume_bbl),0)
+      - name: oil_bbl_per_well
+        expression: >-
+          NULLIF(SUM(energy_ops.upstream.upstream_operational_production_volume.oil_volume_bbl),0) /
+          NULLIF(COUNT(DISTINCT energy_ops.upstream.well.well_id),0)
+      - name: gas_mcf_per_well
+        expression: >-
+          NULLIF(SUM(energy_ops.upstream.upstream_operational_production_volume.gas_volume_mcf),0) /
+          NULLIF(COUNT(DISTINCT energy_ops.upstream.well.well_id),0)
+      - name: water_bbl_per_well
+        expression: >-
+          NULLIF(SUM(energy_ops.upstream.upstream_operational_production_volume.water_volume_bbl),0) /
+          NULLIF(COUNT(DISTINCT energy_ops.upstream.well.well_id),0)
+      - name: equipment_failures_per_well
+        expression: >-
+          NULLIF(SUM(energy_ops.upstream.equipment.failure_count),0) / NULLIF(COUNT(DISTINCT
+          energy_ops.upstream.well.well_id),0)
+      - name: wells_per_facility
+        expression: >-
+          NULLIF(COUNT(DISTINCT energy_ops.upstream.well.well_id),0) / NULLIF(COUNT(DISTINCT
+          energy_ops.upstream.facility.facility_id),0)
+      - name: wells_per_field
+        expression: >-
+          NULLIF(COUNT(DISTINCT energy_ops.upstream.well.well_id),0) / NULLIF(COUNT(DISTINCT
+          energy_ops.upstream.field.field_id),0)
+      - name: facilities_per_field
+        expression: >-
+          NULLIF(COUNT(DISTINCT energy_ops.upstream.facility.facility_id),0) / NULLIF(COUNT(DISTINCT
+          energy_ops.upstream.field.field_id),0)
+      - name: equipment_per_facility
+        expression: >-
+          NULLIF(COUNT(DISTINCT energy_ops.upstream.equipment.equipment_id),0) / NULLIF(COUNT(DISTINCT
+          energy_ops.upstream.facility.facility_id),0)
+      - name: primary_equipment_count
+        expression: COUNT(DISTINCT energy_ops.upstream.well.primary_equipment_id)

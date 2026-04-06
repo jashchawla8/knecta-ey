@@ -1,0 +1,826 @@
+semantic_model:
+  - name: TEXAS_RRC Semantic Model
+    description: Semantic model for TEXAS_RRC
+    ai_context:
+      instructions: >-
+        The TEXAS_RRC Semantic Model unifies Texas Railroad Commission oil and gas field-cycle production with well
+        completion data. Relationships are inferred primarily at the RRC district level to enable analyses such as
+        production per well or per lease. Use district-based relationships (and optionally RUN_ID for ETL scoping) to
+        evaluate production metrics alongside well attributes and statuses.
+      synonyms:
+        - RRC
+        - API number
+        - lease
+        - district
+        - field
+        - well completion
+        - shut-in
+        - production volume
+        - condensate
+        - casinghead gas
+    datasets:
+      - name: OG_FIELD_CYCLE
+        label: Field Production Cycle
+        source: TEXAS_RRC.PUBLIC.OG_FIELD_CYCLE
+        primary_key:
+          - ID
+        description: >-
+          Monthly Texas Railroad Commission (RRC) field-level production cycles by district and field, including
+          reported volumes for oil, gas, condensate, and casinghead gas. Each record represents one field in a specific
+          year and month, with supporting identifiers and load metadata.
+        ai_context:
+          synonyms:
+            - Field production cycle
+            - Monthly field production
+            - Oil and gas field production by month
+            - RRC field cycle volumes
+            - Texas field production summary
+            - District-field monthly volumes
+          instructions: >-
+            Use this table to analyze monthly oil and gas production at the field level across Texas RRC districts. Join
+            or filter by district and field codes, and aggregate volumes by cycle year and month.
+        fields:
+          - name: RUN_ID
+            label: Load Run ID
+            description: Identifier for the ETL load run that produced this record.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: RUN_ID
+            ai_context:
+              synonyms:
+                - load run id
+                - ingestion run
+                - ETL run number
+                - batch id
+                - pipeline run
+          - name: DISTRICT_NO
+            label: District Number
+            description: Texas RRC district code associated with the field and cycle (typically a two-digit code).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: DISTRICT_NO
+            ai_context:
+              synonyms:
+                - district code
+                - RRC district
+                - district id
+                - oil and gas district number
+                - regulatory district
+          - name: FIELD_NO
+            label: Field Number
+            description: Texas RRC field identifier code for the producing field.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: FIELD_NO
+            ai_context:
+              synonyms:
+                - field code
+                - RRC field id
+                - field identifier
+                - field id
+                - production field code
+          - name: CYCLE_YEAR
+            label: Cycle Year
+            description: Four-digit year for the production reporting cycle.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: CYCLE_YEAR
+            ai_context:
+              synonyms:
+                - report year
+                - production year
+                - calendar year
+                - year
+                - fiscal year (production)
+          - name: CYCLE_MONTH
+            label: Cycle Month
+            description: Two-digit month for the production reporting cycle (01-12).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: CYCLE_MONTH
+            ai_context:
+              synonyms:
+                - report month
+                - production month
+                - calendar month
+                - month number
+                - period month
+          - name: CYCLE_YEAR_MONTH
+            label: Cycle Year-Month
+            description: Concatenated year and month (YYYYMM) representing the production period.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: CYCLE_YEAR_MONTH
+            ai_context:
+              synonyms:
+                - year-month
+                - report period
+                - YYYYMM
+                - period key
+                - month key
+          - name: DISTRICT_NAME
+            label: District Name
+            description: Human-readable name or label for the Texas RRC district, when available.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: DISTRICT_NAME
+            ai_context:
+              synonyms:
+                - district label
+                - district descriptor
+                - RRC district name
+                - district title
+                - district description
+          - name: FIELD_NAME
+            label: Field Name
+            description: Official Texas RRC name of the producing field, when available.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: FIELD_NAME
+            ai_context:
+              synonyms:
+                - field label
+                - field title
+                - RRC field name
+                - production field name
+                - lease field name
+          - name: FIELD_OIL_PROD_VOL
+            label: Oil Production Volume (bbl)
+            description: Reported oil production volume for the field in the given cycle, measured in barrels (bbl).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: FIELD_OIL_PROD_VOL
+            ai_context:
+              synonyms:
+                - oil volume
+                - oil production
+                - barrels of oil
+                - bbl oil
+                - oil output
+          - name: FIELD_GAS_PROD_VOL
+            label: Gas Production Volume (Mcf)
+            description: >-
+              Reported natural gas production volume for the field in the given cycle, measured in thousand cubic feet
+              (Mcf).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: FIELD_GAS_PROD_VOL
+            ai_context:
+              synonyms:
+                - gas volume
+                - gas production
+                - Mcf gas
+                - natural gas output
+                - dry gas volume
+          - name: FIELD_COND_PROD_VOL
+            label: Condensate Production Volume (bbl)
+            description: Reported condensate production volume for the field in the given cycle, measured in barrels (bbl).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: FIELD_COND_PROD_VOL
+            ai_context:
+              synonyms:
+                - condensate volume
+                - condensate production
+                - barrels of condensate
+                - bbl condensate
+                - condensate output
+          - name: FIELD_CSGD_PROD_VOL
+            label: Casinghead Gas Production Volume (Mcf)
+            description: >-
+              Reported casinghead (associated) gas production volume for the field in the given cycle, measured in
+              thousand cubic feet (Mcf).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: FIELD_CSGD_PROD_VOL
+            ai_context:
+              synonyms:
+                - casinghead gas volume
+                - associated gas
+                - Mcf casinghead gas
+                - wet gas volume
+                - solution gas
+          - name: ROW_HASH
+            label: Row Hash
+            description: Hash value for the row used for change detection and deduplication.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: ROW_HASH
+            ai_context:
+              synonyms:
+                - record hash
+                - checksum
+                - row fingerprint
+                - hash key
+                - data hash
+          - name: LOADED_AT
+            label: Loaded At
+            description: Timestamp indicating when the record was loaded into the warehouse.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: LOADED_AT
+            dimension:
+              is_time: true
+            ai_context:
+              synonyms:
+                - ingestion time
+                - load timestamp
+                - ETL timestamp
+                - loaded timestamp
+                - data load time
+          - name: ID
+            label: Record ID
+            description: Surrogate unique identifier for the record.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: ID
+            ai_context:
+              synonyms:
+                - row id
+                - surrogate key
+                - unique id
+                - record key
+                - primary id
+      - name: OG_WELL_COMPLETION
+        label: Oil and Gas Well Completions (Texas RRC)
+        source: TEXAS_RRC.PUBLIC.OG_WELL_COMPLETION
+        primary_key:
+          - ID
+        description: >-
+          Registry of Texas Railroad Commission (RRC) oil and gas well completions and wellbores, including lease and
+          well identifiers, API components, district/county, onshore location code, shut-in indicators, and 14B-2
+          regulatory status. Each record represents a completion/wellbore instance with a surrogate ID and ETL load
+          metadata.
+        ai_context:
+          synonyms:
+            - Texas RRC well completions
+            - Wellbore master registry
+            - RRC lease-well cross reference
+            - Oil and gas completions catalog
+            - Texas well identification and status
+          instructions: >-
+            Use this dataset to analyze well identification, lease and district/county location, commodity type
+            (oil/gas), wellbore location (land/offshore), shut-in indicators, and Texas RRC 14B-2 status. Build full API
+            numbers by combining API_COUNTY_CODE and API_UNIQUE_NO. LOADED_AT reflects ETL load time.
+        fields:
+          - name: RUN_ID
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: RUN_ID
+            label: Load Run ID
+            description: ETL batch run identifier from which this record was loaded.
+            ai_context:
+              synonyms:
+                - Batch run identifier
+                - ETL job ID
+                - Ingestion run
+                - Load execution ID
+                - Pipeline run number
+          - name: OIL_GAS_CODE
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: OIL_GAS_CODE
+            label: Oil/Gas Code
+            description: Commodity code indicating whether the completion is oil (O) or gas (G).
+            ai_context:
+              synonyms:
+                - Commodity type
+                - Product code
+                - Well type code
+                - Hydrocarbon classification
+                - Oil vs gas flag
+          - name: DISTRICT_NO
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: DISTRICT_NO
+            label: District Number
+            description: Texas RRC district number for the completion location.
+            ai_context:
+              synonyms:
+                - RRC district code
+                - Regulatory district
+                - District ID
+                - Field office district
+                - Region code
+          - name: LEASE_NO
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: LEASE_NO
+            label: Lease Number
+            description: RRC lease identifier under which the well/completion is filed.
+            ai_context:
+              synonyms:
+                - Lease ID
+                - RRC lease code
+                - Oil and gas lease number
+                - Lease record
+                - Lease identifier
+          - name: WELL_NO
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: WELL_NO
+            label: Well Number
+            description: Well number within the lease; may include spacing or suffixes as reported.
+            ai_context:
+              synonyms:
+                - Well ID within lease
+                - Lease well number
+                - Well designation
+                - Well identifier
+                - Borehole number
+          - name: API_COUNTY_CODE
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: API_COUNTY_CODE
+            label: API County Code
+            description: Three-digit county component of the API number for Texas wells.
+            ai_context:
+              synonyms:
+                - API county segment
+                - API county identifier
+                - County code (API)
+                - API prefix county
+                - RRC county code
+          - name: API_UNIQUE_NO
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: API_UNIQUE_NO
+            label: API Unique Number
+            description: Unique well identifier segment of the API number; combine with API_COUNTY_CODE to form the full API.
+            ai_context:
+              synonyms:
+                - API sequence
+                - API well ID
+                - Unique API segment
+                - API identifier
+                - Well API number (suffix)
+          - name: ONSHORE_ASSC_CNTY
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: ONSHORE_ASSC_CNTY
+            label: Onshore Associated County
+            description: Associated onshore county code for the well/completion (if applicable).
+            ai_context:
+              synonyms:
+                - Onshore county code
+                - Associated county
+                - Land county
+                - County (onshore)
+                - Onshore jurisdiction
+          - name: DISTRICT_NAME
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: DISTRICT_NAME
+            label: District Name
+            description: Texas RRC district name/label for the well location (e.g., 7B).
+            ai_context:
+              synonyms:
+                - RRC district label
+                - District designation
+                - District descriptor
+                - Regulatory district name
+                - Region name
+          - name: COUNTY_NAME
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: COUNTY_NAME
+            label: County Name
+            description: Texas county in which the well/completion is located.
+            ai_context:
+              synonyms:
+                - County
+                - County of record
+                - Jurisdiction county
+                - Geographic county
+                - County location
+          - name: OIL_WELL_UNIT_NO
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: OIL_WELL_UNIT_NO
+            label: Oil Well Unit Number
+            description: Oil well unit identifier, if assigned for the completion.
+            ai_context:
+              synonyms:
+                - Unit number
+                - Production unit ID
+                - Well unit code
+                - Unit identifier
+                - Operating unit number
+          - name: WELL_ROOT_NO
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: WELL_ROOT_NO
+            label: Well Root Number
+            description: RRC well root number that consistently identifies the well across completions/boreholes.
+            ai_context:
+              synonyms:
+                - Root well ID
+                - Master well number
+                - Well master identifier
+                - Well reference ID
+                - RRC root number
+          - name: WELLBORE_SHUTIN_DT
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: WELLBORE_SHUTIN_DT
+            label: Wellbore Shut-in Date (Text)
+            description: Text-coded date of wellbore shut-in; '000000' indicates not shut-in or unknown.
+            ai_context:
+              synonyms:
+                - Bore shut-in date
+                - WB shut-in indicator
+                - Wellbore SI date
+                - Shut-in code (wellbore)
+                - Wellbore status date
+          - name: WELL_SHUTIN_DT
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: WELL_SHUTIN_DT
+            label: Well Shut-in Date (Text)
+            description: Text-coded date indicating the well shut-in status; '000000' indicates not shut-in or unknown.
+            ai_context:
+              synonyms:
+                - Well SI date
+                - Shut-in indicator
+                - Well status date
+                - Shut-in code (well)
+                - Shut-in effective date
+          - name: WELL_14B2_STATUS_CODE
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: WELL_14B2_STATUS_CODE
+            label: 14B-2 Status Code
+            description: Status code related to Texas RRC 14B-2 (Inactive Well) regulation for the well.
+            ai_context:
+              synonyms:
+                - Inactive well status
+                - 14B2 code
+                - Regulatory status (14B-2)
+                - Compliance status code
+                - Inactive status indicator
+          - name: WELL_SUBJECT_14B2_FLAG
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: WELL_SUBJECT_14B2_FLAG
+            label: Subject to 14B-2 Flag
+            description: Flag indicating whether the well is subject to 14B-2 regulations (Y/N).
+            ai_context:
+              synonyms:
+                - 14B-2 applicability
+                - Inactive well subject flag
+                - 14B2 subject indicator
+                - Compliance applicability
+                - Regulatory subject flag
+          - name: WELLBORE_LOCATION_CODE
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: WELLBORE_LOCATION_CODE
+            label: Wellbore Location Code
+            description: Code for wellbore location, such as Land (L) or other designations as defined by RRC.
+            ai_context:
+              synonyms:
+                - Location type code
+                - Onshore/offshore code
+                - Bore location
+                - Surface location code
+                - Area code (wellbore)
+          - name: ROW_HASH
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: ROW_HASH
+            label: Row Hash
+            description: Deterministic hash of source attributes used for ETL change detection and deduplication.
+            ai_context:
+              synonyms:
+                - Record checksum
+                - ETL hash
+                - Change detection hash
+                - Dedup hash
+                - Row fingerprint
+          - name: LOADED_AT
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: LOADED_AT
+            dimension:
+              is_time: true
+            label: Loaded At
+            description: Timestamp when the record was loaded into the warehouse.
+            ai_context:
+              synonyms:
+                - Ingestion timestamp
+                - ETL load time
+                - Record load time
+                - Data arrival time
+                - Warehouse load timestamp
+          - name: ID
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: ID
+            label: Record ID
+            description: Surrogate unique identifier for the completion record.
+            ai_context:
+              synonyms:
+                - Primary key
+                - Surrogate key
+                - Record identifier
+                - Row ID
+                - Unique ID
+    relationships:
+      - name: well_completion_to_field_cycle_by_district
+        from: OG_WELL_COMPLETION
+        to: OG_FIELD_CYCLE
+        from_columns:
+          - DISTRICT_NO
+        to_columns:
+          - DISTRICT_NO
+        ai_context: >-
+          Inferred relationship based on shared column DISTRICT_NO between TEXAS_RRC.PUBLIC.OG_WELL_COMPLETION and
+          TEXAS_RRC.PUBLIC.OG_FIELD_CYCLE to align wells/completions with field-cycle production at the RRC district
+          level. Not an enforced FK; relationship is many-to-many (multiple fields/cycles per district and multiple
+          wells per district). Confidence: medium.
+      - name: well_completion_to_field_cycle_by_run_id
+        from: OG_WELL_COMPLETION
+        to: OG_FIELD_CYCLE
+        from_columns:
+          - RUN_ID
+        to_columns:
+          - RUN_ID
+        ai_context: >-
+          Inferred ETL lineage/scoping relationship based on shared column RUN_ID between
+          TEXAS_RRC.PUBLIC.OG_WELL_COMPLETION and TEXAS_RRC.PUBLIC.OG_FIELD_CYCLE. Useful for comparing records loaded
+          in the same pipeline run; not a business key. Confidence: low-to-medium.
+    metrics:
+      - name: total_oil_production_bbl
+        label: Total Oil Production (bbl)
+        description: Sum of oil production volumes across all selected records, measured in barrels.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(PUBLIC.OG_FIELD_CYCLE.FIELD_OIL_PROD_VOL)
+      - name: average_oil_production_bbl
+        label: Average Oil Production (bbl)
+        description: Average oil production volume per record, measured in barrels.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(PUBLIC.OG_FIELD_CYCLE.FIELD_OIL_PROD_VOL)
+      - name: total_gas_production_mcf
+        label: Total Gas Production (Mcf)
+        description: Sum of natural gas production volumes across all selected records, measured in Mcf.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(PUBLIC.OG_FIELD_CYCLE.FIELD_GAS_PROD_VOL)
+      - name: average_gas_production_mcf
+        label: Average Gas Production (Mcf)
+        description: Average natural gas production volume per record, measured in Mcf.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(PUBLIC.OG_FIELD_CYCLE.FIELD_GAS_PROD_VOL)
+      - name: total_condensate_production_bbl
+        label: Total Condensate Production (bbl)
+        description: Sum of condensate production volumes across all selected records, measured in barrels.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(PUBLIC.OG_FIELD_CYCLE.FIELD_COND_PROD_VOL)
+      - name: average_condensate_production_bbl
+        label: Average Condensate Production (bbl)
+        description: Average condensate production volume per record, measured in barrels.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(PUBLIC.OG_FIELD_CYCLE.FIELD_COND_PROD_VOL)
+      - name: total_casinghead_gas_production_mcf
+        label: Total Casinghead Gas Production (Mcf)
+        description: Sum of casinghead (associated) gas production volumes across all selected records, measured in Mcf.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(PUBLIC.OG_FIELD_CYCLE.FIELD_CSGD_PROD_VOL)
+      - name: average_casinghead_gas_production_mcf
+        label: Average Casinghead Gas Production (Mcf)
+        description: Average casinghead gas production volume per record, measured in Mcf.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(PUBLIC.OG_FIELD_CYCLE.FIELD_CSGD_PROD_VOL)
+      - name: total_liquid_production_bbl
+        label: Total Liquid Production (bbl)
+        description: Sum of oil and condensate production volumes across all selected records, measured in barrels.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(PUBLIC.OG_FIELD_CYCLE.FIELD_OIL_PROD_VOL + PUBLIC.OG_FIELD_CYCLE.FIELD_COND_PROD_VOL)
+      - name: total_all_gas_production_mcf
+        label: Total Gas Production (Gas + Casinghead, Mcf)
+        description: Sum of natural gas and casinghead gas production volumes across all selected records, measured in Mcf.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(PUBLIC.OG_FIELD_CYCLE.FIELD_GAS_PROD_VOL + PUBLIC.OG_FIELD_CYCLE.FIELD_CSGD_PROD_VOL)
+      - name: distinct_field_count
+        label: Distinct Field Count
+        description: Number of unique fields in the selected data.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT PUBLIC.OG_FIELD_CYCLE.FIELD_NO)
+      - name: distinct_district_count
+        label: Distinct District Count
+        description: Number of unique districts in the selected data.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT PUBLIC.OG_FIELD_CYCLE.DISTRICT_NO)
+      - name: distinct_cycle_count
+        label: Distinct Cycle Count
+        description: Number of unique production periods (YYYYMM) in the selected data.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT PUBLIC.OG_FIELD_CYCLE.CYCLE_YEAR_MONTH)
+      - name: record_count
+        label: Record Count
+        description: Total number of records in the selected data.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(1)
+      - name: records_count
+        label: Completion Records
+        description: Total number of completion records.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(1)
+      - name: distinct_wells
+        label: Distinct Wells (Root No)
+        description: Count of distinct wells identified by WELL_ROOT_NO.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT PUBLIC.OG_WELL_COMPLETION.WELL_ROOT_NO)
+      - name: distinct_leases
+        label: Distinct Leases
+        description: Count of distinct leases.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT PUBLIC.OG_WELL_COMPLETION.LEASE_NO)
+      - name: distinct_api_numbers
+        label: Distinct API Numbers
+        description: Count of distinct API numbers (county code + unique number).
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT PUBLIC.OG_WELL_COMPLETION.API_COUNTY_CODE || PUBLIC.OG_WELL_COMPLETION.API_UNIQUE_NO)
+      - name: distinct_counties
+        label: Distinct Counties
+        description: Number of unique county names with completions.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT PUBLIC.OG_WELL_COMPLETION.COUNTY_NAME)
+      - name: distinct_districts
+        label: Distinct Districts
+        description: Number of unique RRC districts with completions.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT PUBLIC.OG_WELL_COMPLETION.DISTRICT_NO)
+      - name: gas_completions
+        label: Gas Completions
+        description: Count of completions where the commodity is gas (OIL_GAS_CODE = 'G').
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN PUBLIC.OG_WELL_COMPLETION.OIL_GAS_CODE = 'G' THEN 1 ELSE 0 END)
+      - name: oil_completions
+        label: Oil Completions
+        description: Count of completions where the commodity is oil (OIL_GAS_CODE = 'O').
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN PUBLIC.OG_WELL_COMPLETION.OIL_GAS_CODE = 'O' THEN 1 ELSE 0 END)
+      - name: subject_14b2_count
+        label: Subject to 14B-2
+        description: Count of wells flagged as subject to 14B-2 (WELL_SUBJECT_14B2_FLAG = 'Y').
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN PUBLIC.OG_WELL_COMPLETION.WELL_SUBJECT_14B2_FLAG = 'Y' THEN 1 ELSE 0 END)
+      - name: not_subject_14b2_count
+        label: Not Subject to 14B-2
+        description: Count of wells not subject to 14B-2 (WELL_SUBJECT_14B2_FLAG = 'N').
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN PUBLIC.OG_WELL_COMPLETION.WELL_SUBJECT_14B2_FLAG = 'N' THEN 1 ELSE 0 END)
+      - name: status_14b2_yes_count
+        label: 14B-2 Status = Y
+        description: Count of records with 14B-2 status code 'Y'.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN PUBLIC.OG_WELL_COMPLETION.WELL_14B2_STATUS_CODE = 'Y' THEN 1 ELSE 0 END)
+      - name: status_14b2_no_count
+        label: 14B-2 Status = N
+        description: Count of records with 14B-2 status code 'N'.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN PUBLIC.OG_WELL_COMPLETION.WELL_14B2_STATUS_CODE = 'N' THEN 1 ELSE 0 END)
+      - name: wellbore_shutin_count
+        label: Wellbores Shut-in
+        description: Count of wellbores with a shut-in date present (excluding '000000').
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: >-
+                SUM(CASE WHEN PUBLIC.OG_WELL_COMPLETION.WELLBORE_SHUTIN_DT IS NOT NULL AND
+                PUBLIC.OG_WELL_COMPLETION.WELLBORE_SHUTIN_DT <> '000000' THEN 1 ELSE 0 END)
+      - name: well_shutin_count
+        label: Wells Shut-in
+        description: Count of wells with a shut-in date present (excluding '000000').
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: >-
+                SUM(CASE WHEN PUBLIC.OG_WELL_COMPLETION.WELL_SHUTIN_DT IS NOT NULL AND
+                PUBLIC.OG_WELL_COMPLETION.WELL_SHUTIN_DT <> '000000' THEN 1 ELSE 0 END)
+      - name: land_wellbore_count
+        label: Land Wellbores
+        description: Count of wellbores located on land (WELLBORE_LOCATION_CODE = 'L').
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN PUBLIC.OG_WELL_COMPLETION.WELLBORE_LOCATION_CODE = 'L' THEN 1 ELSE 0 END)
+      - name: latest_loaded_at
+        label: Latest Load Timestamp
+        description: Most recent ETL load timestamp for this table.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: MAX(PUBLIC.OG_WELL_COMPLETION.LOADED_AT)
+      - name: avg_district_oil_prod_per_well
+        expression: >-
+          SUM(COALESCE(TEXAS_RRC.PUBLIC.OG_FIELD_CYCLE.FIELD_OIL_PROD_VOL, 0)) / NULLIF(COUNT(DISTINCT
+          TEXAS_RRC.PUBLIC.OG_WELL_COMPLETION.API_UNIQUE_NO), 0)
+        description: >-
+          Average oil production per well within the same RRC district context (joins OG_FIELD_CYCLE to
+          OG_WELL_COMPLETION by district).
+      - name: total_hydrocarbon_prod_per_lease
+        expression: >-
+          SUM(COALESCE(TEXAS_RRC.PUBLIC.OG_FIELD_CYCLE.FIELD_OIL_PROD_VOL, 0) +
+          COALESCE(TEXAS_RRC.PUBLIC.OG_FIELD_CYCLE.FIELD_GAS_PROD_VOL, 0) +
+          COALESCE(TEXAS_RRC.PUBLIC.OG_FIELD_CYCLE.FIELD_COND_PROD_VOL, 0) +
+          COALESCE(TEXAS_RRC.PUBLIC.OG_FIELD_CYCLE.FIELD_CSGD_PROD_VOL, 0)) / NULLIF(COUNT(DISTINCT
+          TEXAS_RRC.PUBLIC.OG_WELL_COMPLETION.LEASE_NO), 0)
+        description: >-
+          Total hydrocarbon (oil + gas + condensate + casinghead gas) production per unique lease, aligning production
+          with wells/leasing in the same district context.
+      - name: oil_prod_per_shutin_well
+        expression: >-
+          SUM(COALESCE(TEXAS_RRC.PUBLIC.OG_FIELD_CYCLE.FIELD_OIL_PROD_VOL, 0)) / NULLIF(SUM(CASE WHEN
+          TEXAS_RRC.PUBLIC.OG_WELL_COMPLETION.WELL_SHUTIN_DT IS NOT NULL OR
+          TEXAS_RRC.PUBLIC.OG_WELL_COMPLETION.WELLBORE_SHUTIN_DT IS NOT NULL THEN 1 ELSE 0 END), 0)
+        description: >-
+          Oil production per shut-in well, using district-level alignment. Denominator counts wells flagged as shut-in
+          (well or wellbore).

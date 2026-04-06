@@ -1,0 +1,625 @@
+semantic_model:
+  - name: servicenow_db Semantic Model
+    description: Semantic model for servicenow_db
+    ai_context:
+      instructions: >-
+        This semantic model represents ServiceNow incident records from servicenow_db.public.servicenow_incidents,
+        capturing incident lifecycle dates, categorization (state, urgency, impact, priority), ownership/routing
+        (assignment_group, support_group), and references to applications and configuration items. It is intended for
+        incident management analytics such as volumes, SLA adherence, and resolution performance. The current model
+        includes a single dataset and no declared foreign keys; fields like application_service_id, application_id,
+        configuration_item, closed_by, and resolved_by may reference other domains not included in this model.
+      synonyms:
+        - incident
+        - ticket
+        - ITSM
+        - service disruption
+        - major incident
+        - assignment group
+        - configuration item
+        - SLA
+        - priority
+        - urgency
+    datasets:
+      - name: servicenow_incidents
+        label: ServiceNow Incidents
+        source: servicenow_db.public.servicenow_incidents
+        primary_key:
+          - id
+        description: >-
+          Incident ticket records from ServiceNow capturing ITSM incidents, including when they were opened, assigned,
+          resolved, and closed, along with priority, impact/urgency, categorization, ownership groups,
+          application/service context, and automation flags.
+        ai_context:
+          synonyms:
+            - ServiceNow incident tickets
+            - IT incident records
+            - Helpdesk/Support tickets
+            - ITSM incidents
+            - Trouble tickets
+            - Incident log
+            - Ticketing system incidents
+          instructions: >-
+            Use this table to analyze incident lifecycle, volumes, severities (priority/impact/urgency), operational
+            ownership (assignment/support groups), and service/application context, including time-to-resolve/close and
+            automation indicators.
+        fields:
+          - name: id
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: id
+            label: Incident ID
+            description: Internal numeric identifier for the incident record.
+            ai_context:
+              synonyms:
+                - ticket id
+                - record id
+                - incident key
+                - unique id
+                - surrogate id
+          - name: opened_date
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: opened_date
+            dimension:
+              is_time: true
+            label: Opened Date
+            description: Timestamp when the incident was created/opened.
+            ai_context:
+              synonyms:
+                - created at
+                - ticket open time
+                - reported timestamp
+                - start time
+                - open datetime
+          - name: incident_number
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: incident_number
+            label: Incident Number
+            description: Human-readable incident identifier from ServiceNow (e.g., INC0001234).
+            ai_context:
+              synonyms:
+                - ticket number
+                - incident id (display)
+                - SNOW incident
+                - case number
+                - reference number
+          - name: short_description
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: short_description
+            label: Short Description
+            description: Brief summary of the incident or issue reported.
+            ai_context:
+              synonyms:
+                - summary
+                - title
+                - issue headline
+                - ticket summary
+                - brief description
+          - name: state
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: state
+            label: State
+            description: Current lifecycle state of the incident (e.g., New, In Progress, Resolved, Closed).
+            ai_context:
+              synonyms:
+                - status
+                - ticket state
+                - workflow state
+                - incident status
+                - lifecycle status
+          - name: urgency
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: urgency
+            label: Urgency
+            description: How quickly the incident requires attention (e.g., 1-High, 2-Medium, 3-Low).
+            ai_context:
+              synonyms:
+                - ticket urgency
+                - time criticality
+                - service urgency
+                - urgency level
+                - response urgency
+          - name: impact
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: impact
+            label: Impact
+            description: Scope or magnitude of the incident's effect on users/services (e.g., 1-High, 2-Medium, 3-Low).
+            ai_context:
+              synonyms:
+                - service impact
+                - impact level
+                - business impact
+                - severity scope
+                - affected scope
+          - name: priority
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: priority
+            label: Priority
+            description: Overall priority/severity of the incident (e.g., P1-Critical, P2-High, P3-Medium, P4-Low).
+            ai_context:
+              synonyms:
+                - severity
+                - priority level
+                - ticket priority
+                - incident severity
+                - P-level
+          - name: sub_category
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: sub_category
+            label: Subcategory
+            description: More granular classification within the incident category.
+            ai_context:
+              synonyms:
+                - subcategory
+                - sub category
+                - detailed category
+                - secondary category
+                - classification detail
+          - name: assignment_group
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: assignment_group
+            label: Assignment Group
+            description: Group currently responsible for working the incident.
+            ai_context:
+              synonyms:
+                - assignee group
+                - resolver group
+                - owning group
+                - working group
+                - support assignment
+          - name: configuration_item
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: configuration_item
+            label: Configuration Item
+            description: Associated CI (Configuration Item) affected by the incident.
+            ai_context:
+              synonyms:
+                - CI
+                - affected item
+                - asset
+                - service component
+                - configuration object
+          - name: category
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: category
+            label: Category
+            description: High-level classification of the incident (e.g., Software, Network).
+            ai_context:
+              synonyms:
+                - incident category
+                - ticket category
+                - classification
+                - service category
+                - type
+          - name: contact_type
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: contact_type
+            label: Contact Type
+            description: Channel through which the incident was reported (e.g., Phone, Email, Self-Service, Automated).
+            ai_context:
+              synonyms:
+                - reporting channel
+                - intake method
+                - submission channel
+                - source type
+                - contact method
+          - name: major_incident_state
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: major_incident_state
+            label: Major Incident State
+            description: Major incident workflow state, if applicable (e.g., Accepted).
+            ai_context:
+              synonyms:
+                - major incident status
+                - MI state
+                - major status
+                - critical incident state
+                - major incident flag
+          - name: resolution_date
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: resolution_date
+            dimension:
+              is_time: true
+            label: Resolution Date
+            description: Timestamp when a resolution was recorded for the incident.
+            ai_context:
+              synonyms:
+                - resolution time
+                - resolved at (recorded)
+                - fix time
+                - time of resolution
+                - resolution timestamp
+          - name: resolution_code
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: resolution_code
+            label: Resolution Code
+            description: Categorized reason or code describing how the incident was resolved.
+            ai_context:
+              synonyms:
+                - resolution reason
+                - closure code
+                - fix category
+                - root cause code
+                - resolution type
+          - name: closed_date
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: closed_date
+            dimension:
+              is_time: true
+            label: Closed Date
+            description: Timestamp when the incident was closed in the system.
+            ai_context:
+              synonyms:
+                - closure time
+                - closed at
+                - time of closure
+                - ticket closed datetime
+                - finalized timestamp
+          - name: closed_by
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: closed_by
+            label: Closed By
+            description: User or system that closed the incident.
+            ai_context:
+              synonyms:
+                - closer
+                - closed by user
+                - closing agent
+                - closing owner
+                - closure actor
+          - name: resolved_date
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: resolved_date
+            dimension:
+              is_time: true
+            label: Resolved Date
+            description: Timestamp when the incident reached the Resolved state.
+            ai_context:
+              synonyms:
+                - resolved at
+                - resolution time (state)
+                - time to resolve
+                - state changed to resolved
+                - resolution datetime
+          - name: resolved_by
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: resolved_by
+            label: Resolved By
+            description: User or system that marked the incident as resolved.
+            ai_context:
+              synonyms:
+                - resolver
+                - resolved by user
+                - resolving agent
+                - fix owner
+                - resolution actor
+          - name: resolution_bucket
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: resolution_bucket
+            label: Resolution Bucket
+            description: Categorization of the resolution type or workflow (e.g., Application Fix, Configuration).
+            ai_context:
+              synonyms:
+                - resolution category
+                - fix bucket
+                - closure bucket
+                - resolution grouping
+                - solution type
+          - name: manual_vs_automated
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: manual_vs_automated
+            label: Manual vs Automated
+            description: Indicates whether handling/resolution was Manual or Automated.
+            ai_context:
+              synonyms:
+                - automation flag
+                - resolution mode
+                - handled by
+                - automation status
+                - manual/auto indicator
+          - name: environment_type
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: environment_type
+            label: Environment
+            description: Environment affected by the incident (e.g., Production, Test, Dev).
+            ai_context:
+              synonyms:
+                - env
+                - deployment environment
+                - environment name
+                - service environment
+                - environment tier
+          - name: support_group
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: support_group
+            label: Support Group
+            description: Owning or supporting group for the service/application related to the incident.
+            ai_context:
+              synonyms:
+                - owning group
+                - support owner
+                - service owner group
+                - support team
+                - responsible team
+          - name: application_service_id
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: application_service_id
+            label: Application Service ID
+            description: Identifier for the related application service in the CMDB.
+            ai_context:
+              synonyms:
+                - service id
+                - app service id
+                - service identifier
+                - CMDB service id
+                - service key
+          - name: business_application
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: business_application
+            label: Business Application
+            description: Name of the business application impacted by the incident.
+            ai_context:
+              synonyms:
+                - application name
+                - app
+                - business app
+                - impacted application
+                - service application
+          - name: application_id
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: application_id
+            label: Application ID
+            description: Unique identifier for the impacted application.
+            ai_context:
+              synonyms:
+                - app id
+                - application key
+                - system id
+                - app identifier
+                - application code
+          - name: product_line
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: product_line
+            label: Product Line
+            description: Product line or portfolio associated with the incident.
+            ai_context:
+              synonyms:
+                - portfolio
+                - product family
+                - business line
+                - line of business
+                - LOB
+          - name: digital_platform
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: digital_platform
+            label: Digital Platform
+            description: Digital platform or domain where the incident occurred.
+            ai_context:
+              synonyms:
+                - platform
+                - technology platform
+                - digital domain
+                - channel platform
+                - service platform
+          - name: dni_app
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: dni_app
+            label: DNI Application
+            description: Flag indicating the incident involves a DNI-designated application.
+            ai_context:
+              synonyms:
+                - DNI flag
+                - DNI app indicator
+                - special handling app
+                - excluded app flag
+                - designated app flag
+    relationships: []
+    metrics:
+      - name: total_incidents
+        label: Total Incidents
+        description: Total count of incident records.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(public.servicenow_incidents.id)
+      - name: distinct_incident_numbers
+        label: Distinct Incident Numbers
+        description: Count of unique ServiceNow incident numbers.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT public.servicenow_incidents.incident_number)
+      - name: distinct_incident_ids
+        label: Distinct Incident IDs
+        description: Count of unique incident record IDs.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT public.servicenow_incidents.id)
+      - name: closed_incidents
+        label: Closed Incidents
+        description: Number of incidents currently in Closed state.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN public.servicenow_incidents.state = 'Closed' THEN 1 ELSE 0 END)
+      - name: resolved_incidents
+        label: Resolved Incidents
+        description: Number of incidents currently in Resolved state.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN public.servicenow_incidents.state = 'Resolved' THEN 1 ELSE 0 END)
+      - name: in_progress_incidents
+        label: In Progress Incidents
+        description: Number of incidents currently in In Progress state.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN public.servicenow_incidents.state = 'In Progress' THEN 1 ELSE 0 END)
+      - name: new_incidents
+        label: New Incidents
+        description: Number of incidents currently in New state.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN public.servicenow_incidents.state = 'New' THEN 1 ELSE 0 END)
+      - name: p1_critical_incidents
+        label: P1 Critical Incidents
+        description: Number of incidents with P1 (Critical) priority.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN public.servicenow_incidents.priority LIKE 'P1%' THEN 1 ELSE 0 END)
+      - name: p2_high_incidents
+        label: P2 High Incidents
+        description: Number of incidents with P2 (High) priority.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN public.servicenow_incidents.priority LIKE 'P2%' THEN 1 ELSE 0 END)
+      - name: p3_medium_incidents
+        label: P3 Medium Incidents
+        description: Number of incidents with P3 (Medium) priority.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN public.servicenow_incidents.priority LIKE 'P3%' THEN 1 ELSE 0 END)
+      - name: p4_low_incidents
+        label: P4 Low Incidents
+        description: Number of incidents with P4 (Low) priority.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN public.servicenow_incidents.priority LIKE 'P4%' THEN 1 ELSE 0 END)
+      - name: high_urgency_incidents
+        label: High Urgency Incidents
+        description: Number of incidents with 1-High urgency.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN public.servicenow_incidents.urgency = '1-High' THEN 1 ELSE 0 END)
+      - name: high_impact_incidents
+        label: High Impact Incidents
+        description: Number of incidents with 1-High impact.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN public.servicenow_incidents.impact = '1-High' THEN 1 ELSE 0 END)
+      - name: production_incidents
+        label: Production Incidents
+        description: Number of incidents reported in the Production environment.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN public.servicenow_incidents.environment_type = 'Production' THEN 1 ELSE 0 END)
+      - name: automated_resolutions
+        label: Automated Resolutions
+        description: Number of incidents handled with Automated resolution mode.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN public.servicenow_incidents.manual_vs_automated = 'Automated' THEN 1 ELSE 0 END)
+      - name: major_incidents
+        label: Major Incidents
+        description: Number of incidents flagged with a major incident state (excluding 'None').
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: >-
+                SUM(CASE WHEN COALESCE(public.servicenow_incidents.major_incident_state, 'None') <> 'None' THEN 1 ELSE 0
+                END)
+      - name: dni_app_incidents
+        label: DNI Application Incidents
+        description: Number of incidents involving DNI-designated applications.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN public.servicenow_incidents.dni_app = TRUE THEN 1 ELSE 0 END)
+      - name: avg_time_to_resolve_hours
+        label: Average Time to Resolve (Hours)
+        description: Average elapsed time in hours from opened to resolved (where resolved date is present).
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: >-
+                AVG(CASE WHEN public.servicenow_incidents.resolved_date IS NOT NULL THEN EXTRACT(EPOCH FROM
+                (public.servicenow_incidents.resolved_date - public.servicenow_incidents.opened_date)) / 3600 END)
+      - name: avg_time_to_close_hours
+        label: Average Time to Close (Hours)
+        description: Average elapsed time in hours from opened to closed (where closed date is present).
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: >-
+                AVG(CASE WHEN public.servicenow_incidents.closed_date IS NOT NULL THEN EXTRACT(EPOCH FROM
+                (public.servicenow_incidents.closed_date - public.servicenow_incidents.opened_date)) / 3600 END)
+      - name: avg_resolution_to_close_hours
+        label: Average Resolution-to-Close (Hours)
+        description: Average elapsed time in hours from resolution to closure (where both timestamps are present).
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: >-
+                AVG(CASE WHEN public.servicenow_incidents.resolved_date IS NOT NULL AND
+                public.servicenow_incidents.closed_date IS NOT NULL THEN EXTRACT(EPOCH FROM
+                (public.servicenow_incidents.closed_date - public.servicenow_incidents.resolved_date)) / 3600 END)

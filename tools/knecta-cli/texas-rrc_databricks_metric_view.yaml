@@ -1,0 +1,230 @@
+version: "1.1"
+source: TEXAS_RRC.PUBLIC.OG_WELL_COMPLETION
+comment: Semantic model for TEXAS_RRC
+joins:
+  - name: OG_FIELD_CYCLE
+    source: TEXAS_RRC.PUBLIC.OG_FIELD_CYCLE
+    "on": source.DISTRICT_NO = OG_FIELD_CYCLE.DISTRICT_NO
+dimensions:
+  - name: Field Production Cycle - Load Run ID
+    expr: OG_FIELD_CYCLE.RUN_ID
+    comment: Identifier for the ETL load run that produced this record.
+  - name: Field Production Cycle - District Number
+    expr: OG_FIELD_CYCLE.DISTRICT_NO
+    comment: Texas RRC district code associated with the field and cycle (typically a two-digit code).
+  - name: Field Production Cycle - Field Number
+    expr: OG_FIELD_CYCLE.FIELD_NO
+    comment: Texas RRC field identifier code for the producing field.
+  - name: Field Production Cycle - Cycle Year
+    expr: OG_FIELD_CYCLE.CYCLE_YEAR
+    comment: Four-digit year for the production reporting cycle.
+  - name: Field Production Cycle - Cycle Month
+    expr: OG_FIELD_CYCLE.CYCLE_MONTH
+    comment: Two-digit month for the production reporting cycle (01-12).
+  - name: Field Production Cycle - Cycle Year-Month
+    expr: OG_FIELD_CYCLE.CYCLE_YEAR_MONTH
+    comment: Concatenated year and month (YYYYMM) representing the production period.
+  - name: Field Production Cycle - District Name
+    expr: OG_FIELD_CYCLE.DISTRICT_NAME
+    comment: Human-readable name or label for the Texas RRC district, when available.
+  - name: Field Production Cycle - Field Name
+    expr: OG_FIELD_CYCLE.FIELD_NAME
+    comment: Official Texas RRC name of the producing field, when available.
+  - name: Field Production Cycle - Oil Production Volume (bbl)
+    expr: OG_FIELD_CYCLE.FIELD_OIL_PROD_VOL
+    comment: Reported oil production volume for the field in the given cycle, measured in barrels (bbl).
+  - name: Field Production Cycle - Gas Production Volume (Mcf)
+    expr: OG_FIELD_CYCLE.FIELD_GAS_PROD_VOL
+    comment: Reported natural gas production volume for the field in the given cycle, measured in thousand cubic feet (Mcf).
+  - name: Field Production Cycle - Condensate Production Volume (bbl)
+    expr: OG_FIELD_CYCLE.FIELD_COND_PROD_VOL
+    comment: Reported condensate production volume for the field in the given cycle, measured in barrels (bbl).
+  - name: Field Production Cycle - Casinghead Gas Production Volume (Mcf)
+    expr: OG_FIELD_CYCLE.FIELD_CSGD_PROD_VOL
+    comment: >-
+      Reported casinghead (associated) gas production volume for the field in the given cycle, measured in thousand
+      cubic feet (Mcf).
+  - name: Field Production Cycle - Row Hash
+    expr: OG_FIELD_CYCLE.ROW_HASH
+    comment: Hash value for the row used for change detection and deduplication.
+  - name: Field Production Cycle - Loaded At
+    expr: OG_FIELD_CYCLE.LOADED_AT
+    comment: Timestamp indicating when the record was loaded into the warehouse.
+  - name: Field Production Cycle - Record ID
+    expr: OG_FIELD_CYCLE.ID
+    comment: Surrogate unique identifier for the record.
+  - name: Oil and Gas Well Completions (Texas RRC) - Load Run ID
+    expr: source.RUN_ID
+    comment: ETL batch run identifier from which this record was loaded.
+  - name: Oil and Gas Well Completions (Texas RRC) - Oil/Gas Code
+    expr: source.OIL_GAS_CODE
+    comment: Commodity code indicating whether the completion is oil (O) or gas (G).
+  - name: Oil and Gas Well Completions (Texas RRC) - District Number
+    expr: source.DISTRICT_NO
+    comment: Texas RRC district number for the completion location.
+  - name: Oil and Gas Well Completions (Texas RRC) - Lease Number
+    expr: source.LEASE_NO
+    comment: RRC lease identifier under which the well/completion is filed.
+  - name: Oil and Gas Well Completions (Texas RRC) - Well Number
+    expr: source.WELL_NO
+    comment: Well number within the lease; may include spacing or suffixes as reported.
+  - name: Oil and Gas Well Completions (Texas RRC) - API County Code
+    expr: source.API_COUNTY_CODE
+    comment: Three-digit county component of the API number for Texas wells.
+  - name: Oil and Gas Well Completions (Texas RRC) - API Unique Number
+    expr: source.API_UNIQUE_NO
+    comment: Unique well identifier segment of the API number; combine with API_COUNTY_CODE to form the full API.
+  - name: Oil and Gas Well Completions (Texas RRC) - Onshore Associated County
+    expr: source.ONSHORE_ASSC_CNTY
+    comment: Associated onshore county code for the well/completion (if applicable).
+  - name: Oil and Gas Well Completions (Texas RRC) - District Name
+    expr: source.DISTRICT_NAME
+    comment: Texas RRC district name/label for the well location (e.g., 7B).
+  - name: Oil and Gas Well Completions (Texas RRC) - County Name
+    expr: source.COUNTY_NAME
+    comment: Texas county in which the well/completion is located.
+  - name: Oil and Gas Well Completions (Texas RRC) - Oil Well Unit Number
+    expr: source.OIL_WELL_UNIT_NO
+    comment: Oil well unit identifier, if assigned for the completion.
+  - name: Oil and Gas Well Completions (Texas RRC) - Well Root Number
+    expr: source.WELL_ROOT_NO
+    comment: RRC well root number that consistently identifies the well across completions/boreholes.
+  - name: Oil and Gas Well Completions (Texas RRC) - Wellbore Shut-in Date (Text)
+    expr: source.WELLBORE_SHUTIN_DT
+    comment: Text-coded date of wellbore shut-in; '000000' indicates not shut-in or unknown.
+  - name: Oil and Gas Well Completions (Texas RRC) - Well Shut-in Date (Text)
+    expr: source.WELL_SHUTIN_DT
+    comment: Text-coded date indicating the well shut-in status; '000000' indicates not shut-in or unknown.
+  - name: Oil and Gas Well Completions (Texas RRC) - 14B-2 Status Code
+    expr: source.WELL_14B2_STATUS_CODE
+    comment: Status code related to Texas RRC 14B-2 (Inactive Well) regulation for the well.
+  - name: Oil and Gas Well Completions (Texas RRC) - Subject to 14B-2 Flag
+    expr: source.WELL_SUBJECT_14B2_FLAG
+    comment: Flag indicating whether the well is subject to 14B-2 regulations (Y/N).
+  - name: Oil and Gas Well Completions (Texas RRC) - Wellbore Location Code
+    expr: source.WELLBORE_LOCATION_CODE
+    comment: Code for wellbore location, such as Land (L) or other designations as defined by RRC.
+  - name: Oil and Gas Well Completions (Texas RRC) - Row Hash
+    expr: source.ROW_HASH
+    comment: Deterministic hash of source attributes used for ETL change detection and deduplication.
+  - name: Oil and Gas Well Completions (Texas RRC) - Loaded At
+    expr: source.LOADED_AT
+    comment: Timestamp when the record was loaded into the warehouse.
+  - name: Oil and Gas Well Completions (Texas RRC) - Record ID
+    expr: source.ID
+    comment: Surrogate unique identifier for the completion record.
+measures:
+  - name: Total Oil Production (bbl)
+    expr: SUM(OG_FIELD_CYCLE.FIELD_OIL_PROD_VOL)
+    comment: Sum of oil production volumes across all selected records, measured in barrels.
+  - name: Average Oil Production (bbl)
+    expr: AVG(OG_FIELD_CYCLE.FIELD_OIL_PROD_VOL)
+    comment: Average oil production volume per record, measured in barrels.
+  - name: Total Gas Production (Mcf)
+    expr: SUM(OG_FIELD_CYCLE.FIELD_GAS_PROD_VOL)
+    comment: Sum of natural gas production volumes across all selected records, measured in Mcf.
+  - name: Average Gas Production (Mcf)
+    expr: AVG(OG_FIELD_CYCLE.FIELD_GAS_PROD_VOL)
+    comment: Average natural gas production volume per record, measured in Mcf.
+  - name: Total Condensate Production (bbl)
+    expr: SUM(OG_FIELD_CYCLE.FIELD_COND_PROD_VOL)
+    comment: Sum of condensate production volumes across all selected records, measured in barrels.
+  - name: Average Condensate Production (bbl)
+    expr: AVG(OG_FIELD_CYCLE.FIELD_COND_PROD_VOL)
+    comment: Average condensate production volume per record, measured in barrels.
+  - name: Total Casinghead Gas Production (Mcf)
+    expr: SUM(OG_FIELD_CYCLE.FIELD_CSGD_PROD_VOL)
+    comment: Sum of casinghead (associated) gas production volumes across all selected records, measured in Mcf.
+  - name: Average Casinghead Gas Production (Mcf)
+    expr: AVG(OG_FIELD_CYCLE.FIELD_CSGD_PROD_VOL)
+    comment: Average casinghead gas production volume per record, measured in Mcf.
+  - name: Total Liquid Production (bbl)
+    expr: SUM(OG_FIELD_CYCLE.FIELD_OIL_PROD_VOL + OG_FIELD_CYCLE.FIELD_COND_PROD_VOL)
+    comment: Sum of oil and condensate production volumes across all selected records, measured in barrels.
+  - name: Total Gas Production (Gas + Casinghead, Mcf)
+    expr: SUM(OG_FIELD_CYCLE.FIELD_GAS_PROD_VOL + OG_FIELD_CYCLE.FIELD_CSGD_PROD_VOL)
+    comment: Sum of natural gas and casinghead gas production volumes across all selected records, measured in Mcf.
+  - name: Distinct Field Count
+    expr: COUNT(DISTINCT OG_FIELD_CYCLE.FIELD_NO)
+    comment: Number of unique fields in the selected data.
+  - name: Distinct District Count
+    expr: COUNT(DISTINCT OG_FIELD_CYCLE.DISTRICT_NO)
+    comment: Number of unique districts in the selected data.
+  - name: Distinct Cycle Count
+    expr: COUNT(DISTINCT OG_FIELD_CYCLE.CYCLE_YEAR_MONTH)
+    comment: Number of unique production periods (YYYYMM) in the selected data.
+  - name: Record Count
+    expr: COUNT(1)
+    comment: Total number of records in the selected data.
+  - name: Completion Records
+    expr: COUNT(1)
+    comment: Total number of completion records.
+  - name: Distinct Wells (Root No)
+    expr: COUNT(DISTINCT source.WELL_ROOT_NO)
+    comment: Count of distinct wells identified by WELL_ROOT_NO.
+  - name: Distinct Leases
+    expr: COUNT(DISTINCT source.LEASE_NO)
+    comment: Count of distinct leases.
+  - name: Distinct API Numbers
+    expr: COUNT(DISTINCT source.API_COUNTY_CODE || source.API_UNIQUE_NO)
+    comment: Count of distinct API numbers (county code + unique number).
+  - name: Distinct Counties
+    expr: COUNT(DISTINCT source.COUNTY_NAME)
+    comment: Number of unique county names with completions.
+  - name: Distinct Districts
+    expr: COUNT(DISTINCT source.DISTRICT_NO)
+    comment: Number of unique RRC districts with completions.
+  - name: Gas Completions
+    expr: SUM(CASE WHEN source.OIL_GAS_CODE = 'G' THEN 1 ELSE 0 END)
+    comment: Count of completions where the commodity is gas (OIL_GAS_CODE = 'G').
+  - name: Oil Completions
+    expr: SUM(CASE WHEN source.OIL_GAS_CODE = 'O' THEN 1 ELSE 0 END)
+    comment: Count of completions where the commodity is oil (OIL_GAS_CODE = 'O').
+  - name: Subject to 14B-2
+    expr: SUM(CASE WHEN source.WELL_SUBJECT_14B2_FLAG = 'Y' THEN 1 ELSE 0 END)
+    comment: Count of wells flagged as subject to 14B-2 (WELL_SUBJECT_14B2_FLAG = 'Y').
+  - name: Not Subject to 14B-2
+    expr: SUM(CASE WHEN source.WELL_SUBJECT_14B2_FLAG = 'N' THEN 1 ELSE 0 END)
+    comment: Count of wells not subject to 14B-2 (WELL_SUBJECT_14B2_FLAG = 'N').
+  - name: 14B-2 Status = Y
+    expr: SUM(CASE WHEN source.WELL_14B2_STATUS_CODE = 'Y' THEN 1 ELSE 0 END)
+    comment: Count of records with 14B-2 status code 'Y'.
+  - name: 14B-2 Status = N
+    expr: SUM(CASE WHEN source.WELL_14B2_STATUS_CODE = 'N' THEN 1 ELSE 0 END)
+    comment: Count of records with 14B-2 status code 'N'.
+  - name: Wellbores Shut-in
+    expr: SUM(CASE WHEN source.WELLBORE_SHUTIN_DT IS NOT NULL AND source.WELLBORE_SHUTIN_DT <> '000000' THEN 1 ELSE 0 END)
+    comment: Count of wellbores with a shut-in date present (excluding '000000').
+  - name: Wells Shut-in
+    expr: SUM(CASE WHEN source.WELL_SHUTIN_DT IS NOT NULL AND source.WELL_SHUTIN_DT <> '000000' THEN 1 ELSE 0 END)
+    comment: Count of wells with a shut-in date present (excluding '000000').
+  - name: Land Wellbores
+    expr: SUM(CASE WHEN source.WELLBORE_LOCATION_CODE = 'L' THEN 1 ELSE 0 END)
+    comment: Count of wellbores located on land (WELLBORE_LOCATION_CODE = 'L').
+  - name: Latest Load Timestamp
+    expr: MAX(source.LOADED_AT)
+    comment: Most recent ETL load timestamp for this table.
+  - name: Avg District Oil Prod Per Well
+    expr: >-
+      SUM(COALESCE(TEXAS_RRC.OG_FIELD_CYCLE.FIELD_OIL_PROD_VOL, 0)) / NULLIF(COUNT(DISTINCT
+      TEXAS_RRC.source.API_UNIQUE_NO), 0)
+    comment: >-
+      Average oil production per well within the same RRC district context (joins OG_FIELD_CYCLE to OG_WELL_COMPLETION
+      by district).
+  - name: Total Hydrocarbon Prod Per Lease
+    expr: >-
+      SUM(COALESCE(TEXAS_RRC.OG_FIELD_CYCLE.FIELD_OIL_PROD_VOL, 0) +
+      COALESCE(TEXAS_RRC.OG_FIELD_CYCLE.FIELD_GAS_PROD_VOL, 0) + COALESCE(TEXAS_RRC.OG_FIELD_CYCLE.FIELD_COND_PROD_VOL,
+      0) + COALESCE(TEXAS_RRC.OG_FIELD_CYCLE.FIELD_CSGD_PROD_VOL, 0)) / NULLIF(COUNT(DISTINCT
+      TEXAS_RRC.source.LEASE_NO), 0)
+    comment: >-
+      Total hydrocarbon (oil + gas + condensate + casinghead gas) production per unique lease, aligning production with
+      wells/leasing in the same district context.
+  - name: Oil Prod Per Shutin Well
+    expr: >-
+      SUM(COALESCE(TEXAS_RRC.OG_FIELD_CYCLE.FIELD_OIL_PROD_VOL, 0)) / NULLIF(SUM(CASE WHEN
+      TEXAS_RRC.source.WELL_SHUTIN_DT IS NOT NULL OR TEXAS_RRC.source.WELLBORE_SHUTIN_DT IS NOT NULL THEN 1 ELSE 0 END),
+      0)
+    comment: >-
+      Oil production per shut-in well, using district-level alignment. Denominator counts wells flagged as shut-in (well
+      or wellbore).

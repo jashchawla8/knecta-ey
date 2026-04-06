@@ -110,7 +110,7 @@ export async function modelWizard(): Promise<void> {
   if (env.eyIncubatorApiKey) availableProviders.push('ey_incubator');
   if (availableProviders.length === 0) {
     log.error(
-      'No LLM provider configured. Set OPENAI_API_KEY, ANTHROPIC_API_KEY, or AZURE_OPENAI_API_KEY.',
+      'No LLM provider configured. Set OPENAI_API_KEY, ANTHROPIC_API_KEY, AZURE_OPENAI_API_KEY, or EY_INCUBATOR_API_KEY.',
     );
     return;
   }

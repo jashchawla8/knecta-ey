@@ -51,6 +51,9 @@ infra/deploy/repo/
 # Worktrees (feature development)
 worktrees/
 
+# Local cryptographic keys (e.g. Snowflake key-pair auth) — never commit
+*.p8
+
 # Misc
 *.tgz
 .cache/

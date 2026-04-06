@@ -13,7 +13,8 @@ import {
 } from '../services/discovery.service.js';
 import { convertToDatabricksMetricView } from '../services/converter-databricks.service.js';
 import { convertToSnowflakeSemanticView } from '../services/converter-snowflake.service.js';
-import { buildSourceMappings, detectCommonPrefix } from '../services/source-remap.service.js';
+import { buildSourceMappings } from '../services/source-remap.service.js';
+import type { ConversionReport } from '../services/conversion-report.js';
 import * as log from '../output/logger.js';
 import { createSpinner } from '../output/spinner.js';
 import { loadConfig } from '../config/store.js';
@@ -448,6 +449,7 @@ export function registerModelCommands(program: Command): void {
           log.label('Dimensions', String(result.dimensionCount));
           log.label('Measures', String(result.measureCount));
           log.label('Saved to', result.filePath);
+          printConversionReport(result.report);
         } else if (target === 'snowflake') {
           const outPath = opts.output || resolve(dirname(filePath), `${modelBase}_snowflake_semantic_view.yaml`);
           const result = convertToSnowflakeSemanticView(model, outPath, sourceMappings);
@@ -457,6 +459,7 @@ export function registerModelCommands(program: Command): void {
           log.label('Relationships', String(result.relationshipCount));
           log.label('Metrics', String(result.metricCount));
           log.label('Saved to', result.filePath);
+          printConversionReport(result.report);
         } else {
           log.error(`Unknown target: ${target}. Use "databricks" or "snowflake".`);
           process.exitCode = 1;
@@ -525,4 +528,35 @@ export function registerModelCommands(program: Command): void {
         process.exitCode = 1;
       }
     });
+}
+
+function printConversionReport(report: ConversionReport): void {
+  if (report.warnings.length === 0) return;
+
+  log.blank();
+  log.heading('Conversion Report');
+
+  if (report.skipped.datasets.length > 0) {
+    log.label('Skipped datasets', report.skipped.datasets.join(', '));
+  }
+  if (report.skipped.metrics > 0) {
+    log.label('Skipped metrics', String(report.skipped.metrics));
+  }
+
+  const errors = report.warnings.filter((w) => w.severity === 'error');
+  const warnings = report.warnings.filter((w) => w.severity === 'warning');
+  const infos = report.warnings.filter((w) => w.severity === 'info');
+
+  for (const w of errors) {
+    log.error(w.message);
+    if (w.detail) log.dim(`  ${w.detail}`);
+  }
+  for (const w of warnings) {
+    log.warn(w.message);
+    if (w.detail) log.dim(`  ${w.detail}`);
+  }
+  for (const w of infos) {
+    log.info(w.message);
+    if (w.detail) log.dim(`  ${w.detail}`);
+  }
 }

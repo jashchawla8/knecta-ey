@@ -1,0 +1,349 @@
+version: "1.1"
+source: xternal_kepler_sdb_enrichment_db.uncon_well_header_gold.uncon_well
+comment: Semantic model for upstream_wells
+joins:
+  - name: uncon_wellbore
+    source: xternal_kepler_sdb_enrichment_db.uncon_well_header_gold.uncon_wellbore
+    "on": source.well_guid = uncon_wellbore.well_guid
+dimensions:
+  - name: Unconventional Well - Well GUID
+    expr: source.well_guid
+    comment: System-generated unique identifier for the well (globally unique).
+  - name: Unconventional Well - Universal Well Identifier (UWI)
+    expr: source.well_uwi
+    comment: Industry or regulatory well identifier, often referred to as UWI or API/UWI.
+  - name: Unconventional Well - Well Name
+    expr: source.well_name
+    comment: Human-readable name of the well as recorded by the operator or regulator.
+  - name: Unconventional Well - Well Type
+    expr: source.well_type
+    comment: Categorization of the well (e.g., oil, gas, injection, observation; vertical/horizontal).
+  - name: Unconventional Well - Well Status
+    expr: source.well_status
+    comment: Lifecycle status of the well (e.g., drilling, active, suspended, plugged and abandoned).
+  - name: Unconventional Well - Reference Elevation
+    expr: source.well_ref_elev
+    comment: Reference elevation used for depth measurements (e.g., KB/DF/GL), in the specified unit.
+  - name: Unconventional Well - Reference Elevation Unit
+    expr: source.well_ref_elev_unit
+    comment: Unit of measure for the reference elevation (e.g., ft, m).
+  - name: Unconventional Well - Reference Elevation Type
+    expr: source.well_ref_elev_type
+    comment: "Type of reference elevation datum (e.g., KB: Kelly Bushing, DF: Drill Floor, GL: Ground Level)."
+  - name: Unconventional Well - Well Content
+    expr: source.well_content
+    comment: Primary fluid/commodity associated with the well (e.g., oil, gas, water, CO2).
+  - name: Unconventional Well - Well Classification
+    expr: source.well_classification
+    comment: Regulatory or internal classification of the well (e.g., development, appraisal, injection).
+  - name: Unconventional Well - Water Depth
+    expr: source.water_depth
+    comment: >-
+      Depth of water at the well location (for offshore wells), in the specified unit. Typically measured from sea
+      surface to seabed.
+  - name: Unconventional Well - Water Depth Unit
+    expr: source.water_depth_unit
+    comment: Unit of measure for water depth (e.g., ft, m).
+  - name: Unconventional Well - Surface Latitude (Decimal)
+    expr: source.surface_latitude
+    comment: Surface location latitude in decimal degrees (WGS84 or specified datum).
+  - name: Unconventional Well - Surface Longitude (Decimal)
+    expr: source.surface_longitude
+    comment: Surface location longitude in decimal degrees (WGS84 or specified datum).
+  - name: Unconventional Well - Spud Date
+    expr: source.spud_date
+    comment: Date when drilling commenced (spudded).
+  - name: Unconventional Well - Rig Release Date
+    expr: source.rig_release_date
+    comment: Date the drilling rig was released from the well.
+  - name: Unconventional Well - Producing Status
+    expr: source.producing_status
+    comment: Production status indicator (e.g., producing, shut-in, non-producing).
+  - name: Unconventional Well - Latest Producing DateTime
+    expr: source.latest_producing_date
+    comment: Timestamp of the most recent production activity recorded for the well.
+  - name: Unconventional Well - Completion Date
+    expr: source.completion_date
+    comment: Date when the well was completed and ready for production or injection.
+  - name: Unconventional Well - State/Province
+    expr: source.political_province
+    comment: Administrative state or province where the well is located.
+  - name: Unconventional Well - Plugged and Abandoned Date
+    expr: source.plugged_abandoned_date
+    comment: Date the well was plugged and abandoned (P&A), if applicable.
+  - name: Unconventional Well - Offshore Indicator
+    expr: source.offshore
+    comment: Flag indicating if the well is offshore (Y/N).
+  - name: Unconventional Well - Operator Name
+    expr: source.operator_name
+    comment: Company operating the well at the time of record or current operator name.
+  - name: Unconventional Well - Mudline Elevation
+    expr: source.mudline_elev
+    comment: Elevation of the mudline (seabed) at the well location, in the specified unit (offshore context).
+  - name: Unconventional Well - Mudline Elevation Unit
+    expr: source.mudline_elev_unit
+    comment: Unit of measure for the mudline elevation (e.g., ft, m).
+  - name: Unconventional Well - External Well ID
+    expr: source.id_well
+    comment: Alternate or legacy well identifier from a source system or vendor dataset.
+  - name: Unconventional Well - Ground Elevation
+    expr: source.ground_elev
+    comment: Ground surface elevation at the well site (onshore), in the specified unit.
+  - name: Unconventional Well - Ground Elevation Unit
+    expr: source.ground_elev_unit
+    comment: Unit of measure for the ground elevation (e.g., ft, m).
+  - name: Unconventional Well - First Production Date
+    expr: source.first_production_date
+    comment: Date when the well first produced hydrocarbons or injected fluids.
+  - name: Unconventional Well - Field Name
+    expr: source.field_name
+    comment: Oil and gas field associated with the well, if applicable.
+  - name: Unconventional Well - Geodetic Datum
+    expr: source.datum
+    comment: Geodetic datum or spatial reference used for surface coordinates (e.g., WGS84, NAD83).
+  - name: Unconventional Well - Country
+    expr: source.country_name
+    comment: Country where the well is located.
+  - name: Unconventional Well - County/Parish
+    expr: source.county_name
+    comment: County, parish, or equivalent sub-division where the well is located.
+  - name: Unconventional Well - XOM Operated Flag
+    expr: source.xom_operated_flag
+    comment: Boolean indicator that the well is operated by ExxonMobil (XOM).
+  - name: Unconventional Well - Exploration Well Flag
+    expr: source.is_exploration
+    comment: Boolean indicator that the well is for exploration (rather than development/production).
+  - name: Unconventional Well - Data Source
+    expr: source.data_source
+    comment: Descriptive source of the data record (e.g., internal system, vendor, ingestion pipeline).
+  - name: Unconventional Well - Origin Source System
+    expr: source.origin_source
+    comment: Name of the original system of record or vendor source for the well record.
+  - name: Unconventional Well - Basin Name
+    expr: source.basin_name
+    comment: Geological basin name associated with the well (e.g., Permian, Marcellus).
+  - name: Unconventional Well - Surface X Coordinate
+    expr: source.surface_x_coordinate
+    comment: Projected X/Easting coordinate of the well surface location (per datum/projection).
+  - name: Unconventional Well - Surface Y Coordinate
+    expr: source.surface_y_coordinate
+    comment: Projected Y/Northing coordinate of the well surface location (per datum/projection).
+  - name: Unconventional Well - Surface Latitude (DMS)
+    expr: source.surface_latitude_dms
+    comment: Surface location latitude in degrees-minutes-seconds format.
+  - name: Unconventional Well - Surface Longitude (DMS)
+    expr: source.surface_longitude_dms
+    comment: Surface location longitude in degrees-minutes-seconds format.
+  - name: Unconventional Well - Surface Legal Location
+    expr: source.surface_legal_location
+    comment: Legal land description for the surface location (e.g., section-township-range, lot/block).
+  - name: Unconventional Well - Geologic Area
+    expr: source.geologic_area
+    comment: Named geological area or play associated with the well location or target.
+  - name: Unconventional Well - Well Pad Name
+    expr: source.well_pad_name
+    comment: Pad or multi-well surface location name for pad-based developments.
+  - name: Unconventional Well - Development Approach
+    expr: source.development_approach
+    comment: Development strategy for the well (e.g., pad development, single-well, infill, horizontal).
+  - name: Unconventional Well - Source Unique ID
+    expr: source.source_unique_id
+    comment: Unique identifier from the origin data source/vendor for traceability and deduplication.
+  - name: Unconventional Wellbores - Wellbore GUID
+    expr: uncon_wellbore.wellbore_guid
+    comment: System-generated globally unique identifier for the wellbore (one per wellbore/lateral).
+  - name: Unconventional Wellbores - Wellbore UWI
+    expr: uncon_wellbore.wellbore_uwi
+    comment: Regulatory or industry Unique Well Identifier at the wellbore/lateral level, when available.
+  - name: Unconventional Wellbores - Wellbore Name
+    expr: uncon_wellbore.wellbore_name
+    comment: Human-readable name or label for the wellbore/lateral.
+  - name: Unconventional Wellbores - Wellbore Reference Elevation
+    expr: uncon_wellbore.wellbore_ref_elev
+    comment: Reference elevation for the wellbore (e.g., KB/DF) used as vertical datum for measurements.
+  - name: Unconventional Wellbores - Wellbore Reference Elevation Unit
+    expr: uncon_wellbore.wellbore_ref_elev_unit
+    comment: Unit of measure for the wellbore reference elevation (e.g., ft, m).
+  - name: Unconventional Wellbores - Wellbore Reference Elevation Type
+    expr: uncon_wellbore.wellbore_ref_elev_type
+    comment: Type of reference elevation for the wellbore (e.g., KB, DF, GL).
+  - name: Unconventional Wellbores - Bottomhole Latitude
+    expr: uncon_wellbore.bottom_latitude
+    comment: Latitude of the wellbore bottomhole location in decimal degrees (see datum field).
+  - name: Unconventional Wellbores - Bottomhole Longitude
+    expr: uncon_wellbore.bottom_longitude
+    comment: Longitude of the wellbore bottomhole location in decimal degrees (see datum field).
+  - name: Unconventional Wellbores - Coordinate Datum
+    expr: uncon_wellbore.datum
+    comment: Geodetic datum used for location coordinates (e.g., WGS84, NAD83).
+  - name: Unconventional Wellbores - Country Name
+    expr: uncon_wellbore.country_name
+    comment: Country in which the wellbore is located or recorded.
+  - name: Unconventional Wellbores - Well GUID
+    expr: uncon_wellbore.well_guid
+    comment: System-generated globally unique identifier for the parent well of this wellbore.
+  - name: Unconventional Wellbores - Well UWI
+    expr: uncon_wellbore.well_uwi
+    comment: Regulatory or industry Unique Well Identifier at the well level.
+  - name: Unconventional Wellbores - Well Reference Elevation
+    expr: uncon_wellbore.well_ref_elev
+    comment: Reference elevation for the well (e.g., KB/DF) used as vertical datum for well measurements.
+  - name: Unconventional Wellbores - Well Reference Elevation Unit
+    expr: uncon_wellbore.well_ref_elev_unit
+    comment: Unit of measure for the well reference elevation (e.g., ft, m).
+  - name: Unconventional Wellbores - Well Reference Elevation Type
+    expr: uncon_wellbore.well_ref_elev_type
+    comment: Type of reference elevation for the well (e.g., KB, DF, GL).
+  - name: Unconventional Wellbores - True Vertical Depth (TVD)
+    expr: uncon_wellbore.true_vertical_depth
+    comment: True vertical depth of the wellbore measured vertically from the reference elevation.
+  - name: Unconventional Wellbores - True Vertical Depth Unit
+    expr: uncon_wellbore.true_vertical_depth_unit
+    comment: Unit of measure for true vertical depth (e.g., ft, m).
+  - name: Unconventional Wellbores - Total Depth (TD)
+    expr: uncon_wellbore.total_depth
+    comment: Total drilled depth for the wellbore, typically measured depth to bottomhole.
+  - name: Unconventional Wellbores - Total Depth Unit
+    expr: uncon_wellbore.total_depth_unit
+    comment: Unit of measure for total depth (e.g., ft, m).
+  - name: Unconventional Wellbores - Profile Type
+    expr: uncon_wellbore.profile_type
+    comment: Wellbore trajectory profile classification (e.g., horizontal, vertical, deviated).
+  - name: Unconventional Wellbores - Wellbore Count
+    expr: uncon_wellbore.wellbore_count
+    comment: Number of wellbores associated with the parent well (if provided by source).
+  - name: Unconventional Wellbores - Source Wellbore ID
+    expr: uncon_wellbore.id_wellbore
+    comment: Wellbore identifier as provided by the source system.
+  - name: Unconventional Wellbores - Source Well ID
+    expr: uncon_wellbore.id_well
+    comment: Well identifier as provided by the source system.
+  - name: Unconventional Wellbores - Data Source
+    expr: uncon_wellbore.data_source
+    comment: Name of the data provider or pipeline that supplied the record.
+  - name: Unconventional Wellbores - Origin Source
+    expr: uncon_wellbore.origin_source
+    comment: Original upstream source for the record, if different from the data pipeline.
+  - name: Unconventional Wellbores - Development Approach
+    expr: uncon_wellbore.development_approach
+    comment: Development methodology for the wellbore (e.g., pad drilling, unconventional).
+  - name: Unconventional Wellbores - Bottom Perforation Depth
+    expr: uncon_wellbore.bottom_perforation_depth
+    comment: Depth of the lowest perforation in the wellbore completion interval.
+  - name: Unconventional Wellbores - Top Perforation Depth
+    expr: uncon_wellbore.top_perforation_depth
+    comment: Depth of the highest perforation in the wellbore completion interval.
+  - name: Unconventional Wellbores - Plug Back Depth (PBTD)
+    expr: uncon_wellbore.plug_back_depth
+    comment: Depth to which the wellbore has been plugged back (PBTD).
+  - name: Unconventional Wellbores - Sidetrack Count
+    expr: uncon_wellbore.side_track_count
+    comment: Number of sidetracks associated with the wellbore.
+  - name: Unconventional Wellbores - Sidetrack Flag
+    expr: uncon_wellbore.side_track_flag
+    comment: Indicator showing whether the wellbore is a sidetrack.
+  - name: Unconventional Wellbores - Source Unique ID
+    expr: uncon_wellbore.source_unique_id
+    comment: Unique identifier from the source system for this record.
+  - name: Unconventional Wellbores - Parent Unique ID
+    expr: uncon_wellbore.parent_unique_id
+    comment: Source-system unique identifier of the parent entity related to this wellbore.
+measures:
+  - name: Distinct Wells
+    expr: COUNT(DISTINCT source.well_guid)
+    comment: Count of unique wells based on Well GUID.
+  - name: Distinct Operators
+    expr: COUNT(DISTINCT source.operator_name)
+    comment: Number of unique operator names across wells.
+  - name: Distinct Fields
+    expr: COUNT(DISTINCT source.field_name)
+    comment: Number of unique field names associated with wells.
+  - name: Distinct Basins
+    expr: COUNT(DISTINCT source.basin_name)
+    comment: Number of unique basins associated with wells.
+  - name: Average Water Depth
+    expr: AVG(source.water_depth)
+    comment: Average water depth at well locations (offshore wells).
+  - name: Average Reference Elevation
+    expr: AVG(source.well_ref_elev)
+    comment: Average reference elevation (e.g., KB/DF/GL) across wells.
+  - name: Average Ground Elevation
+    expr: AVG(source.ground_elev)
+    comment: Average ground surface elevation for onshore wells (where available).
+  - name: Average Mudline Elevation
+    expr: AVG(source.mudline_elev)
+    comment: Average mudline (seabed) elevation for offshore wells (where available).
+  - name: Producing Wells
+    expr: SUM(CASE WHEN UPPER(source.producing_status) = 'PRODUCING' THEN 1 ELSE 0 END)
+    comment: Count of wells with producing status equal to 'Producing'.
+  - name: Shut-In Wells
+    expr: SUM(CASE WHEN UPPER(source.producing_status) IN ('SHUT-IN','SHUT IN','SHUTIN') THEN 1 ELSE 0 END)
+    comment: Count of wells with producing status indicating shut-in.
+  - name: Offshore Wells
+    expr: SUM(CASE WHEN UPPER(source.offshore) = 'Y' THEN 1 ELSE 0 END)
+    comment: Count of wells flagged as offshore (Y).
+  - name: Onshore Wells
+    expr: SUM(CASE WHEN UPPER(source.offshore) <> 'Y' OR source.offshore IS NULL THEN 1 ELSE 0 END)
+    comment: Count of wells flagged as onshore (offshore not 'Y').
+  - name: Exploration Wells
+    expr: SUM(CASE WHEN source.is_exploration = TRUE THEN 1 ELSE 0 END)
+    comment: Count of wells flagged as exploration wells.
+  - name: XOM-Operated Wells
+    expr: SUM(CASE WHEN source.xom_operated_flag = TRUE THEN 1 ELSE 0 END)
+    comment: Count of wells operated by ExxonMobil (XOM).
+  - name: Wells with First Production
+    expr: SUM(CASE WHEN source.first_production_date IS NOT NULL THEN 1 ELSE 0 END)
+    comment: Count of wells that have a recorded first production date.
+  - name: Wells Spudded
+    expr: SUM(CASE WHEN source.spud_date IS NOT NULL THEN 1 ELSE 0 END)
+    comment: Count of wells that have a recorded spud date.
+  - name: Wells Completed
+    expr: SUM(CASE WHEN source.completion_date IS NOT NULL THEN 1 ELSE 0 END)
+    comment: Count of wells that have a recorded completion date.
+  - name: Wells Plugged & Abandoned
+    expr: SUM(CASE WHEN source.plugged_abandoned_date IS NOT NULL THEN 1 ELSE 0 END)
+    comment: Count of wells with a recorded plugged and abandoned (P&A) date.
+  - name: Wellbore Count (Distinct)
+    expr: COUNT(DISTINCT uncon_wellbore.wellbore_guid)
+    comment: Number of distinct wellbores/laterals.
+  - name: Well Count (Distinct)
+    expr: COUNT(DISTINCT uncon_wellbore.well_guid)
+    comment: Number of distinct parent wells represented by the wellbores.
+  - name: Average Total Depth (TD)
+    expr: AVG(uncon_wellbore.total_depth)
+    comment: Average total measured depth of wellbores.
+  - name: Average True Vertical Depth (TVD)
+    expr: AVG(uncon_wellbore.true_vertical_depth)
+    comment: Average true vertical depth across wellbores.
+  - name: Average Wellbore Reference Elevation
+    expr: AVG(uncon_wellbore.wellbore_ref_elev)
+    comment: Average reference elevation recorded at the wellbore level.
+  - name: Average Well Reference Elevation
+    expr: AVG(uncon_wellbore.well_ref_elev)
+    comment: Average reference elevation recorded at the well level.
+  - name: Average Top Perforation Depth
+    expr: AVG(uncon_wellbore.top_perforation_depth)
+    comment: Average depth of the top of perforation intervals.
+  - name: Average Bottom Perforation Depth
+    expr: AVG(uncon_wellbore.bottom_perforation_depth)
+    comment: Average depth of the bottom of perforation intervals.
+  - name: Average Plug Back Depth (PBTD)
+    expr: AVG(uncon_wellbore.plug_back_depth)
+    comment: Average plug back depth across wellbores.
+  - name: Average Sidetrack Count
+    expr: AVG(uncon_wellbore.side_track_count)
+    comment: Average number of sidetracks per wellbore record.
+  - name: Sidetracked Wellbores
+    expr: SUM(CASE WHEN uncon_wellbore.side_track_flag IN ('Y','y','1','T','t','True','true') THEN 1 ELSE 0 END)
+    comment: Count of wellbores flagged as sidetracks.
+  - name: Perforated Wellbores
+    expr: >-
+      SUM(CASE WHEN uncon_wellbore.top_perforation_depth IS NOT NULL OR uncon_wellbore.bottom_perforation_depth IS NOT
+      NULL THEN 1 ELSE 0 END)
+    comment: Count of wellbores with any perforation depth recorded.
+  - name: Avg Wellbores Per Well
+    expr: CAST(COUNT(DISTINCT uncon_wellbore.wellbore_guid) AS DOUBLE) / NULLIF(COUNT(DISTINCT source.well_guid), 0)
+    comment: Average number of wellbores per well across the model.
+  - name: Share Of Wells With Wellbore
+    expr: CAST(COUNT(DISTINCT uncon_wellbore.well_guid) AS DOUBLE) / NULLIF(COUNT(DISTINCT source.well_guid), 0)
+    comment: Proportion of wells that have at least one associated wellbore.

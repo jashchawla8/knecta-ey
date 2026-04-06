@@ -129,7 +129,7 @@ export async function persistModelToDb(params: PersistModelParams): Promise<stri
     data: {
       name: params.name,
       description: params.description,
-      connectionId: params.connectionId || null,
+      connectionId: params.connectionId || '',
       databaseName: params.databaseName,
       status: 'ready',
       model: params.model as object,

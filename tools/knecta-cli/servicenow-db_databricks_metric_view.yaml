@@ -1,0 +1,161 @@
+version: "1.1"
+source: xternal_kepler_sdb_enrichment_db.uncon_well_header_gold.servicenow_incidents
+comment: Semantic model for servicenow_db
+dimensions:
+  - name: Incident ID
+    expr: source.id
+    comment: Internal numeric identifier for the incident record.
+  - name: Opened Date
+    expr: source.opened_date
+    comment: Timestamp when the incident was created/opened.
+  - name: Incident Number
+    expr: source.incident_number
+    comment: Human-readable incident identifier from ServiceNow (e.g., INC0001234).
+  - name: Short Description
+    expr: source.short_description
+    comment: Brief summary of the incident or issue reported.
+  - name: State
+    expr: source.state
+    comment: Current lifecycle state of the incident (e.g., New, In Progress, Resolved, Closed).
+  - name: Urgency
+    expr: source.urgency
+    comment: How quickly the incident requires attention (e.g., 1-High, 2-Medium, 3-Low).
+  - name: Impact
+    expr: source.impact
+    comment: Scope or magnitude of the incident's effect on users/services (e.g., 1-High, 2-Medium, 3-Low).
+  - name: Priority
+    expr: source.priority
+    comment: Overall priority/severity of the incident (e.g., P1-Critical, P2-High, P3-Medium, P4-Low).
+  - name: Subcategory
+    expr: source.sub_category
+    comment: More granular classification within the incident category.
+  - name: Assignment Group
+    expr: source.assignment_group
+    comment: Group currently responsible for working the incident.
+  - name: Configuration Item
+    expr: source.configuration_item
+    comment: Associated CI (Configuration Item) affected by the incident.
+  - name: Category
+    expr: source.category
+    comment: High-level classification of the incident (e.g., Software, Network).
+  - name: Contact Type
+    expr: source.contact_type
+    comment: Channel through which the incident was reported (e.g., Phone, Email, Self-Service, Automated).
+  - name: Major Incident State
+    expr: source.major_incident_state
+    comment: Major incident workflow state, if applicable (e.g., Accepted).
+  - name: Resolution Date
+    expr: source.resolution_date
+    comment: Timestamp when a resolution was recorded for the incident.
+  - name: Resolution Code
+    expr: source.resolution_code
+    comment: Categorized reason or code describing how the incident was resolved.
+  - name: Closed Date
+    expr: source.closed_date
+    comment: Timestamp when the incident was closed in the system.
+  - name: Closed By
+    expr: source.closed_by
+    comment: User or system that closed the incident.
+  - name: Resolved Date
+    expr: source.resolved_date
+    comment: Timestamp when the incident reached the Resolved state.
+  - name: Resolved By
+    expr: source.resolved_by
+    comment: User or system that marked the incident as resolved.
+  - name: Resolution Bucket
+    expr: source.resolution_bucket
+    comment: Categorization of the resolution type or workflow (e.g., Application Fix, Configuration).
+  - name: Manual vs Automated
+    expr: source.manual_vs_automated
+    comment: Indicates whether handling/resolution was Manual or Automated.
+  - name: Environment
+    expr: source.environment_type
+    comment: Environment affected by the incident (e.g., Production, Test, Dev).
+  - name: Support Group
+    expr: source.support_group
+    comment: Owning or supporting group for the service/application related to the incident.
+  - name: Application Service ID
+    expr: source.application_service_id
+    comment: Identifier for the related application service in the CMDB.
+  - name: Business Application
+    expr: source.business_application
+    comment: Name of the business application impacted by the incident.
+  - name: Application ID
+    expr: source.application_id
+    comment: Unique identifier for the impacted application.
+  - name: Product Line
+    expr: source.product_line
+    comment: Product line or portfolio associated with the incident.
+  - name: Digital Platform
+    expr: source.digital_platform
+    comment: Digital platform or domain where the incident occurred.
+  - name: DNI Application
+    expr: source.dni_app
+    comment: Flag indicating the incident involves a DNI-designated application.
+measures:
+  - name: Total Incidents
+    expr: COUNT(source.id)
+    comment: Total count of incident records.
+  - name: Distinct Incident Numbers
+    expr: COUNT(DISTINCT source.incident_number)
+    comment: Count of unique ServiceNow incident numbers.
+  - name: Distinct Incident IDs
+    expr: COUNT(DISTINCT source.id)
+    comment: Count of unique incident record IDs.
+  - name: Closed Incidents
+    expr: SUM(CASE WHEN source.state = 'Closed' THEN 1 ELSE 0 END)
+    comment: Number of incidents currently in Closed state.
+  - name: Resolved Incidents
+    expr: SUM(CASE WHEN source.state = 'Resolved' THEN 1 ELSE 0 END)
+    comment: Number of incidents currently in Resolved state.
+  - name: In Progress Incidents
+    expr: SUM(CASE WHEN source.state = 'In Progress' THEN 1 ELSE 0 END)
+    comment: Number of incidents currently in In Progress state.
+  - name: New Incidents
+    expr: SUM(CASE WHEN source.state = 'New' THEN 1 ELSE 0 END)
+    comment: Number of incidents currently in New state.
+  - name: P1 Critical Incidents
+    expr: SUM(CASE WHEN source.priority LIKE 'P1%' THEN 1 ELSE 0 END)
+    comment: Number of incidents with P1 (Critical) priority.
+  - name: P2 High Incidents
+    expr: SUM(CASE WHEN source.priority LIKE 'P2%' THEN 1 ELSE 0 END)
+    comment: Number of incidents with P2 (High) priority.
+  - name: P3 Medium Incidents
+    expr: SUM(CASE WHEN source.priority LIKE 'P3%' THEN 1 ELSE 0 END)
+    comment: Number of incidents with P3 (Medium) priority.
+  - name: P4 Low Incidents
+    expr: SUM(CASE WHEN source.priority LIKE 'P4%' THEN 1 ELSE 0 END)
+    comment: Number of incidents with P4 (Low) priority.
+  - name: High Urgency Incidents
+    expr: SUM(CASE WHEN source.urgency = '1-High' THEN 1 ELSE 0 END)
+    comment: Number of incidents with 1-High urgency.
+  - name: High Impact Incidents
+    expr: SUM(CASE WHEN source.impact = '1-High' THEN 1 ELSE 0 END)
+    comment: Number of incidents with 1-High impact.
+  - name: Production Incidents
+    expr: SUM(CASE WHEN source.environment_type = 'Production' THEN 1 ELSE 0 END)
+    comment: Number of incidents reported in the Production environment.
+  - name: Automated Resolutions
+    expr: SUM(CASE WHEN source.manual_vs_automated = 'Automated' THEN 1 ELSE 0 END)
+    comment: Number of incidents handled with Automated resolution mode.
+  - name: Major Incidents
+    expr: SUM(CASE WHEN COALESCE(source.major_incident_state, 'None') <> 'None' THEN 1 ELSE 0 END)
+    comment: Number of incidents flagged with a major incident state (excluding 'None').
+  - name: DNI Application Incidents
+    expr: SUM(CASE WHEN source.dni_app = TRUE THEN 1 ELSE 0 END)
+    comment: Number of incidents involving DNI-designated applications.
+  - name: Average Time to Resolve (Hours)
+    expr: >-
+      AVG(CASE WHEN source.resolved_date IS NOT NULL THEN EXTRACT(EPOCH FROM (source.resolved_date -
+      source.opened_date)) / 3600 END)
+    comment: Average elapsed time in hours from opened to resolved (where resolved date is present).
+  - name: Average Time to Close (Hours)
+    expr: >-
+      AVG(CASE WHEN source.closed_date IS NOT NULL THEN EXTRACT(EPOCH FROM (source.closed_date - source.opened_date)) /
+      3600 END)
+    comment: Average elapsed time in hours from opened to closed (where closed date is present).
+  - name: Average Resolution-to-Close (Hours)
+    expr: >-
+      AVG(CASE WHEN source.resolved_date IS NOT NULL AND source.closed_date IS NOT NULL THEN EXTRACT(EPOCH FROM
+      (source.closed_date - source.resolved_date)) / 3600 END)
+    comment: Average elapsed time in hours from resolution to closure (where both timestamps are present).

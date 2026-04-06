@@ -18,6 +18,10 @@ import {
   detectCommonPrefix,
   type SourceMapping,
 } from '../services/source-remap.service.js';
+import {
+  findOrphanedDatasets,
+  type ConversionReport,
+} from '../services/conversion-report.js';
 
 export async function convertWizard(preselectedFile?: string): Promise<void> {
   let filePath = preselectedFile;
@@ -68,8 +72,6 @@ export async function convertWizard(preselectedFile?: string): Promise<void> {
       : JSON.parse(raw)) as Record<string, unknown>;
 
     const datasets = getDatasets(model);
-    const sources = datasets.map((ds) => ds.source as string);
-
     const sourceMappings = await sourceRemapFlow(datasets);
 
     if (target === 'databricks') {
@@ -181,7 +183,6 @@ async function sourceRemapFlow(
     return mappings;
   }
 
-  // Individual mode
   const mappings = buildSourceMappings(datasets);
   const overrides: Record<string, string> = {};
 
@@ -258,23 +259,43 @@ async function databricksFlow(
     },
   ]);
 
+  // ── Pre-check: warn about orphans and let user decide ────────────────────
+  const relationships = getRelationships(model);
+  const orphans = findOrphanedDatasets(primaryDataset, datasets, relationships);
+  let excludeOrphans = true;
+
+  if (orphans.length > 0) {
+    log.blank();
+    log.warn(`${orphans.length} dataset(s) cannot be reached from "${primaryDataset}" via relationships:`);
+    for (const name of orphans) {
+      log.info(`  - ${name}`);
+    }
+    log.dim('These tables have no join path to the primary table.');
+    log.blank();
+
+    const { orphanAction } = await inquirer.prompt([
+      {
+        type: 'list',
+        name: 'orphanAction',
+        message: 'What to do with unreachable datasets?',
+        choices: [
+          { name: 'Exclude them (recommended — avoids broken joins)', value: 'exclude' },
+          { name: 'Include anyway (dimensions/measures added but no join — may fail)', value: 'include' },
+        ],
+      },
+    ]);
+    excludeOrphans = orphanAction === 'exclude';
+  }
+
   const modelBase = basename(sourcePath).replace(/\.osi\.(yaml|json)$/i, '');
   const defaultOut = resolve(dirname(sourcePath), `${modelBase}_databricks_metric_view.yaml`);
 
   const { outPath } = await inquirer.prompt([
-    {
-      type: 'input',
-      name: 'outPath',
-      message: 'Output file:',
-      default: defaultOut,
-    },
+    { type: 'input', name: 'outPath', message: 'Output file:', default: defaultOut },
   ]);
 
   const result: DatabricksConvertResult = convertToDatabricksMetricView(
-    model,
-    resolve(outPath),
-    primaryDataset,
-    sourceMappings,
+    model, resolve(outPath), primaryDataset, sourceMappings, excludeOrphans,
   );
 
   log.blank();
@@ -284,6 +305,8 @@ async function databricksFlow(
   log.label('Dimensions', String(result.dimensionCount));
   log.label('Measures', String(result.measureCount));
   log.label('Saved to', result.filePath);
+
+  printReport(result.report);
 }
 
 // ── Snowflake Flow ───────────────────────────────────────────────────────────
@@ -297,18 +320,11 @@ async function snowflakeFlow(
   const defaultOut = resolve(dirname(sourcePath), `${modelBase}_snowflake_semantic_view.yaml`);
 
   const { outPath } = await inquirer.prompt([
-    {
-      type: 'input',
-      name: 'outPath',
-      message: 'Output file:',
-      default: defaultOut,
-    },
+    { type: 'input', name: 'outPath', message: 'Output file:', default: defaultOut },
   ]);
 
   const result: SnowflakeConvertResult = convertToSnowflakeSemanticView(
-    model,
-    resolve(outPath),
-    sourceMappings,
+    model, resolve(outPath), sourceMappings,
   );
 
   log.blank();
@@ -317,6 +333,62 @@ async function snowflakeFlow(
   log.label('Relationships', String(result.relationshipCount));
   log.label('Metrics', String(result.metricCount));
   log.label('Saved to', result.filePath);
+
+  printReport(result.report);
+}
+
+// ── Report Printer ───────────────────────────────────────────────────────────
+
+function printReport(report: ConversionReport): void {
+  const errors = report.warnings.filter((w) => w.severity === 'error');
+  const warnings = report.warnings.filter((w) => w.severity === 'warning');
+  const infos = report.warnings.filter((w) => w.severity === 'info');
+
+  if (report.warnings.length === 0) {
+    log.blank();
+    log.success('No issues detected.');
+    return;
+  }
+
+  log.blank();
+  log.heading('Conversion Report');
+
+  if (report.skipped.datasets.length > 0) {
+    log.label('Skipped datasets', report.skipped.datasets.join(', '));
+  }
+  if (report.skipped.relationships.length > 0) {
+    log.label('Skipped relationships', report.skipped.relationships.join(', '));
+  }
+  if (report.skipped.metrics > 0) {
+    log.label('Skipped metrics', String(report.skipped.metrics));
+  }
+
+  if (errors.length > 0) {
+    log.blank();
+    log.error(`${errors.length} error(s):`);
+    for (const w of errors) {
+      console.log(`    ${w.message}`);
+      if (w.detail) log.dim(`      ${w.detail}`);
+    }
+  }
+
+  if (warnings.length > 0) {
+    log.blank();
+    log.warn(`${warnings.length} warning(s):`);
+    for (const w of warnings) {
+      console.log(`    ${w.message}`);
+      if (w.detail) log.dim(`      ${w.detail}`);
+    }
+  }
+
+  if (infos.length > 0) {
+    log.blank();
+    log.info(`${infos.length} note(s):`);
+    for (const w of infos) {
+      console.log(`    ${w.message}`);
+      if (w.detail) log.dim(`      ${w.detail}`);
+    }
+  }
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -325,6 +397,12 @@ function getDatasets(model: Record<string, unknown>): Array<Record<string, unkno
   const sm = (model as { semantic_model?: Array<Record<string, unknown>> }).semantic_model;
   if (!sm?.length) throw new Error('Invalid OSI model');
   return (sm[0].datasets || []) as Array<Record<string, unknown>>;
+}
+
+function getRelationships(model: Record<string, unknown>): Array<Record<string, unknown>> {
+  const sm = (model as { semantic_model?: Array<Record<string, unknown>> }).semantic_model;
+  if (!sm?.length) return [];
+  return (sm[0].relationships || []) as Array<Record<string, unknown>>;
 }
 
 function findModelFiles(dir: string): string[] {

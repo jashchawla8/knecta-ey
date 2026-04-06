@@ -1,0 +1,1466 @@
+semantic_model:
+  - name: upstream_wells Semantic Model
+    description: Semantic model for upstream_wells
+    ai_context:
+      instructions: >-
+        This semantic model represents unconventional wells and their wellbores for upstream operations. It links
+        wellbores to parent wells primarily via well_guid, with additional inferred linkages using well_uwi, id_well,
+        and source lineage fields. Use it to analyze well and wellbore counts, relationships, depths, timelines, and
+        operational attributes across wells and their associated wellbores.
+      synonyms:
+        - UWI (Unique Well Identifier)
+        - API number
+        - borehole
+        - spud date
+        - rig release
+        - TVD (True Vertical Depth)
+        - TD (Total Depth)
+        - perforation
+        - completion
+        - well pad
+    datasets:
+      - name: uncon_well
+        label: Unconventional Well
+        source: upstream_wells.public.uncon_well
+        primary_key:
+          - well_guid
+        description: >-
+          Master reference of unconventional wells, including identifiers, status, location, elevations, water depth,
+          operator, and key lifecycle dates (spud, completion, production). This ‘well header’ dataset supports
+          planning, reporting, and integration with wellbore, production, and geospatial systems.
+        ai_context:
+          synonyms:
+            - Well header
+            - Well master
+            - Unconventional wells registry
+            - Well catalog
+            - Well reference
+            - Upstream wells
+          instructions: >-
+            Use this table to look up core attributes of each unconventional well (IDs, status, geography, elevations,
+            and lifecycle dates). It is the logical parent to wellbores and provides the canonical well identity for
+            analytics and integration.
+        fields:
+          - name: well_guid
+            label: Well GUID
+            description: System-generated unique identifier for the well (globally unique).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: well_guid
+            ai_context:
+              synonyms:
+                - Well ID
+                - Well unique identifier
+                - GUID
+                - Well key
+                - Primary key
+          - name: well_uwi
+            label: Universal Well Identifier (UWI)
+            description: Industry or regulatory well identifier, often referred to as UWI or API/UWI.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: well_uwi
+            ai_context:
+              synonyms:
+                - UWI
+                - Well API
+                - Regulatory well ID
+                - Industry well ID
+                - Public well ID
+          - name: well_name
+            label: Well Name
+            description: Human-readable name of the well as recorded by the operator or regulator.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: well_name
+            ai_context:
+              synonyms:
+                - Well label
+                - Well title
+                - Well designation
+                - Operator well name
+                - Display well name
+          - name: well_type
+            label: Well Type
+            description: Categorization of the well (e.g., oil, gas, injection, observation; vertical/horizontal).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: well_type
+            ai_context:
+              synonyms:
+                - Type of well
+                - Well category
+                - Well classification type
+                - Bore type
+                - Well purpose type
+          - name: well_status
+            label: Well Status
+            description: Lifecycle status of the well (e.g., drilling, active, suspended, plugged and abandoned).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: well_status
+            ai_context:
+              synonyms:
+                - Lifecycle status
+                - Operational status
+                - Completion status
+                - Well state
+                - Status code
+          - name: well_ref_elev
+            label: Reference Elevation
+            description: Reference elevation used for depth measurements (e.g., KB/DF/GL), in the specified unit.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: well_ref_elev
+            ai_context:
+              synonyms:
+                - Reference height
+                - KB elevation
+                - Datum elevation
+                - Reference datum elev
+                - Elevation reference
+          - name: well_ref_elev_unit
+            label: Reference Elevation Unit
+            description: Unit of measure for the reference elevation (e.g., ft, m).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: well_ref_elev_unit
+            ai_context:
+              synonyms:
+                - UOM for reference elevation
+                - Elevation unit
+                - Ref elev unit
+                - Measurement unit
+                - Unit of measure
+          - name: well_ref_elev_type
+            label: Reference Elevation Type
+            description: 'Type of reference elevation datum (e.g., KB: Kelly Bushing, DF: Drill Floor, GL: Ground Level).'
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: well_ref_elev_type
+            ai_context:
+              synonyms:
+                - Ref elevation datum type
+                - Elevation type
+                - KB/DF/GL type
+                - Datum type
+                - Reference type
+          - name: well_content
+            label: Well Content
+            description: Primary fluid/commodity associated with the well (e.g., oil, gas, water, CO2).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: well_content
+            ai_context:
+              synonyms:
+                - Produced commodity
+                - Fluid type
+                - Hydrocarbon type
+                - Well product
+                - Commodity type
+          - name: well_classification
+            label: Well Classification
+            description: Regulatory or internal classification of the well (e.g., development, appraisal, injection).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: well_classification
+            ai_context:
+              synonyms:
+                - Regulatory class
+                - Well class
+                - Classification
+                - Well category
+                - Class code
+          - name: water_depth
+            label: Water Depth
+            description: >-
+              Depth of water at the well location (for offshore wells), in the specified unit. Typically measured from
+              sea surface to seabed.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: water_depth
+            ai_context:
+              synonyms:
+                - Sea depth
+                - Water column depth
+                - Water depth at location
+                - Bathymetry
+                - Water depth measure
+          - name: water_depth_unit
+            label: Water Depth Unit
+            description: Unit of measure for water depth (e.g., ft, m).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: water_depth_unit
+            ai_context:
+              synonyms:
+                - Water depth UOM
+                - Depth unit
+                - Unit of measure
+                - Measurement unit
+                - Bathymetry unit
+          - name: surface_latitude
+            label: Surface Latitude (Decimal)
+            description: Surface location latitude in decimal degrees (WGS84 or specified datum).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: surface_latitude
+            ai_context:
+              synonyms:
+                - Latitude
+                - Surface lat
+                - Lat (DD)
+                - Northing (geographic)
+                - Lat decimal degrees
+          - name: surface_longitude
+            label: Surface Longitude (Decimal)
+            description: Surface location longitude in decimal degrees (WGS84 or specified datum).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: surface_longitude
+            ai_context:
+              synonyms:
+                - Longitude
+                - Surface long
+                - Long (DD)
+                - Easting (geographic)
+                - Long decimal degrees
+          - name: spud_date
+            label: Spud Date
+            description: Date when drilling commenced (spudded).
+            dimension:
+              is_time: true
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: spud_date
+            ai_context:
+              synonyms:
+                - Drilling start date
+                - Spud
+                - Well spud
+                - Start of drilling
+                - Spud day
+          - name: rig_release_date
+            label: Rig Release Date
+            description: Date the drilling rig was released from the well.
+            dimension:
+              is_time: true
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: rig_release_date
+            ai_context:
+              synonyms:
+                - Rig release
+                - Rig off date
+                - Drilling end date
+                - Rig down date
+                - Release date
+          - name: producing_status
+            label: Producing Status
+            description: Production status indicator (e.g., producing, shut-in, non-producing).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: producing_status
+            ai_context:
+              synonyms:
+                - Production status
+                - Flow status
+                - Onstream status
+                - Operating production state
+                - Production state
+          - name: latest_producing_date
+            label: Latest Producing DateTime
+            description: Timestamp of the most recent production activity recorded for the well.
+            dimension:
+              is_time: true
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: latest_producing_date
+            ai_context:
+              synonyms:
+                - Last production timestamp
+                - Latest onstream time
+                - Most recent producing date
+                - Last production date
+                - Production last seen
+          - name: completion_date
+            label: Completion Date
+            description: Date when the well was completed and ready for production or injection.
+            dimension:
+              is_time: true
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: completion_date
+            ai_context:
+              synonyms:
+                - Well completion date
+                - Completion
+                - Date completed
+                - Completion milestone
+                - Completion day
+          - name: political_province
+            label: State/Province
+            description: Administrative state or province where the well is located.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: political_province
+            ai_context:
+              synonyms:
+                - Province
+                - State
+                - Region
+                - Administrative area
+                - Subnational area
+          - name: plugged_abandoned_date
+            label: Plugged and Abandoned Date
+            description: Date the well was plugged and abandoned (P&A), if applicable.
+            dimension:
+              is_time: true
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: plugged_abandoned_date
+            ai_context:
+              synonyms:
+                - P&A date
+                - Abandonment date
+                - Plug date
+                - Well abandonment
+                - Decommission date
+          - name: offshore
+            label: Offshore Indicator
+            description: Flag indicating if the well is offshore (Y/N).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: offshore
+            ai_context:
+              synonyms:
+                - Offshore flag
+                - Offshore Y/N
+                - Marine indicator
+                - Offshore status
+                - Onshore/offshore
+          - name: operator_name
+            label: Operator Name
+            description: Company operating the well at the time of record or current operator name.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: operator_name
+            ai_context:
+              synonyms:
+                - Operating company
+                - Well operator
+                - Operator
+                - Company name
+                - Lease operator
+          - name: mudline_elev
+            label: Mudline Elevation
+            description: Elevation of the mudline (seabed) at the well location, in the specified unit (offshore context).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: mudline_elev
+            ai_context:
+              synonyms:
+                - Seabed elevation
+                - Mud line elevation
+                - Seafloor elevation
+                - Mudline height
+                - Bed elevation
+          - name: mudline_elev_unit
+            label: Mudline Elevation Unit
+            description: Unit of measure for the mudline elevation (e.g., ft, m).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: mudline_elev_unit
+            ai_context:
+              synonyms:
+                - Mudline UOM
+                - Elevation unit
+                - Unit of measure
+                - Mudline unit
+                - Seabed unit
+          - name: id_well
+            label: External Well ID
+            description: Alternate or legacy well identifier from a source system or vendor dataset.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: id_well
+            ai_context:
+              synonyms:
+                - Legacy well ID
+                - Source well ID
+                - External ID
+                - Vendor well ID
+                - Alternate well ID
+          - name: ground_elev
+            label: Ground Elevation
+            description: Ground surface elevation at the well site (onshore), in the specified unit.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: ground_elev
+            ai_context:
+              synonyms:
+                - Surface elevation
+                - Ground level elevation
+                - GL elevation
+                - Site elevation
+                - Ground height
+          - name: ground_elev_unit
+            label: Ground Elevation Unit
+            description: Unit of measure for the ground elevation (e.g., ft, m).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: ground_elev_unit
+            ai_context:
+              synonyms:
+                - Ground elev UOM
+                - Elevation unit
+                - Unit of measure
+                - GL unit
+                - Ground unit
+          - name: first_production_date
+            label: First Production Date
+            description: Date when the well first produced hydrocarbons or injected fluids.
+            dimension:
+              is_time: true
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: first_production_date
+            ai_context:
+              synonyms:
+                - First oil/gas date
+                - Onstream date
+                - Initial production date
+                - First production
+                - IP date
+          - name: field_name
+            label: Field Name
+            description: Oil and gas field associated with the well, if applicable.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: field_name
+            ai_context:
+              synonyms:
+                - Field
+                - Reservoir field
+                - Asset field
+                - Production field
+                - Field designation
+          - name: datum
+            label: Geodetic Datum
+            description: Geodetic datum or spatial reference used for surface coordinates (e.g., WGS84, NAD83).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: datum
+            ai_context:
+              synonyms:
+                - Coordinate datum
+                - Spatial reference
+                - Geographic datum
+                - Reference system
+                - CRS datum
+          - name: country_name
+            label: Country
+            description: Country where the well is located.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: country_name
+            ai_context:
+              synonyms:
+                - Nation
+                - Country of location
+                - Country code name
+                - Sovereign state
+                - Country label
+          - name: county_name
+            label: County/Parish
+            description: County, parish, or equivalent sub-division where the well is located.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: county_name
+            ai_context:
+              synonyms:
+                - County
+                - Parish
+                - Local district
+                - County name
+                - County jurisdiction
+          - name: xom_operated_flag
+            label: XOM Operated Flag
+            description: Boolean indicator that the well is operated by ExxonMobil (XOM).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: xom_operated_flag
+            ai_context:
+              synonyms:
+                - ExxonMobil operated
+                - XOM operator flag
+                - Operated by XOM
+                - Company-operated flag
+                - Operated indicator
+          - name: is_exploration
+            label: Exploration Well Flag
+            description: Boolean indicator that the well is for exploration (rather than development/production).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: is_exploration
+            ai_context:
+              synonyms:
+                - Exploration indicator
+                - Exploratory flag
+                - Exploration status
+                - Wildcat indicator
+                - Exploration boolean
+          - name: data_source
+            label: Data Source
+            description: Descriptive source of the data record (e.g., internal system, vendor, ingestion pipeline).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: data_source
+            ai_context:
+              synonyms:
+                - Source system
+                - Origin of data
+                - Data provider
+                - Ingestion source
+                - Provenance
+          - name: origin_source
+            label: Origin Source System
+            description: Name of the original system of record or vendor source for the well record.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: origin_source
+            ai_context:
+              synonyms:
+                - Source system name
+                - Original provider
+                - System of record
+                - Originating source
+                - Vendor source
+          - name: basin_name
+            label: Basin Name
+            description: Geological basin name associated with the well (e.g., Permian, Marcellus).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: basin_name
+            ai_context:
+              synonyms:
+                - Geologic basin
+                - Basin
+                - Basin designation
+                - Play basin
+                - Basin area
+          - name: surface_x_coordinate
+            label: Surface X Coordinate
+            description: Projected X/Easting coordinate of the well surface location (per datum/projection).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: surface_x_coordinate
+            ai_context:
+              synonyms:
+                - Easting
+                - X coordinate
+                - Projected X
+                - Surface X
+                - Map X
+          - name: surface_y_coordinate
+            label: Surface Y Coordinate
+            description: Projected Y/Northing coordinate of the well surface location (per datum/projection).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: surface_y_coordinate
+            ai_context:
+              synonyms:
+                - Northing
+                - Y coordinate
+                - Projected Y
+                - Surface Y
+                - Map Y
+          - name: surface_latitude_dms
+            label: Surface Latitude (DMS)
+            description: Surface location latitude in degrees-minutes-seconds format.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: surface_latitude_dms
+            ai_context:
+              synonyms:
+                - Latitude DMS
+                - Lat DMS
+                - DMS latitude
+                - Lat (DMS)
+                - Geographic lat DMS
+          - name: surface_longitude_dms
+            label: Surface Longitude (DMS)
+            description: Surface location longitude in degrees-minutes-seconds format.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: surface_longitude_dms
+            ai_context:
+              synonyms:
+                - Longitude DMS
+                - Long DMS
+                - DMS longitude
+                - Long (DMS)
+                - Geographic long DMS
+          - name: surface_legal_location
+            label: Surface Legal Location
+            description: Legal land description for the surface location (e.g., section-township-range, lot/block).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: surface_legal_location
+            ai_context:
+              synonyms:
+                - Legal description
+                - Legal location
+                - Land description
+                - Surface legal
+                - Survey location
+          - name: geologic_area
+            label: Geologic Area
+            description: Named geological area or play associated with the well location or target.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: geologic_area
+            ai_context:
+              synonyms:
+                - Play
+                - Geological province
+                - Geologic region
+                - Play area
+                - Geologic zone
+          - name: well_pad_name
+            label: Well Pad Name
+            description: Pad or multi-well surface location name for pad-based developments.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: well_pad_name
+            ai_context:
+              synonyms:
+                - Pad name
+                - Surface pad
+                - Drill pad
+                - Pad location
+                - Pad identifier
+          - name: development_approach
+            label: Development Approach
+            description: Development strategy for the well (e.g., pad development, single-well, infill, horizontal).
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: development_approach
+            ai_context:
+              synonyms:
+                - Development strategy
+                - Development type
+                - Approach
+                - Project approach
+                - Well development method
+          - name: source_unique_id
+            label: Source Unique ID
+            description: Unique identifier from the origin data source/vendor for traceability and deduplication.
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: source_unique_id
+            ai_context:
+              synonyms:
+                - Vendor unique ID
+                - Source record ID
+                - Original unique key
+                - External unique ID
+                - Source key
+      - name: uncon_wellbore
+        label: Unconventional Wellbores
+        source: upstream_wells.public.uncon_wellbore
+        primary_key:
+          - wellbore_guid
+        description: >-
+          Master record of unconventional wellbores (laterals), including identifiers (GUID, UWI, names), depth and
+          elevation references, bottomhole coordinates, perforation intervals, sidetrack indicators, and linkage to the
+          parent well. Use this dataset to analyze wellbore-level attributes and relate them to wells.
+        ai_context:
+          synonyms:
+            - Unconventional Wellbore Master
+            - Wellbore Header
+            - Wellbore Registry
+            - Lateral Inventory
+            - Wellbore Attributes
+            - Bottomhole Coordinates
+            - Wellbore Metadata
+          instructions: >-
+            One row per wellbore/lateral. Analyze identifiers, depths (TVD/TD), reference elevations, bottomhole
+            latitude/longitude (per the datum), perforations, and sidetrack info. Join to the parent well using
+            well_guid.
+        fields:
+          - name: wellbore_guid
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: wellbore_guid
+            label: Wellbore GUID
+            description: System-generated globally unique identifier for the wellbore (one per wellbore/lateral).
+            ai_context:
+              synonyms:
+                - Wellbore ID
+                - Wellbore Key
+                - Wellbore UUID
+                - Lateral GUID
+                - Primary Key
+          - name: wellbore_uwi
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: wellbore_uwi
+            label: Wellbore UWI
+            description: Regulatory or industry Unique Well Identifier at the wellbore/lateral level, when available.
+            ai_context:
+              synonyms:
+                - UWI
+                - Wellbore Identifier
+                - Regulatory ID
+                - Wellbore API/UWI
+                - Lateral UWI
+          - name: wellbore_name
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: wellbore_name
+            label: Wellbore Name
+            description: Human-readable name or label for the wellbore/lateral.
+            ai_context:
+              synonyms:
+                - Lateral Name
+                - Bore Name
+                - Wellbore Label
+                - Completion Name
+                - Sub-well Name
+          - name: wellbore_ref_elev
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: wellbore_ref_elev
+            label: Wellbore Reference Elevation
+            description: Reference elevation for the wellbore (e.g., KB/DF) used as vertical datum for measurements.
+            ai_context:
+              synonyms:
+                - Reference Elevation
+                - KB Elevation
+                - Datum Elevation
+                - Wellbore Elevation
+                - Elevation Reference
+          - name: wellbore_ref_elev_unit
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: wellbore_ref_elev_unit
+            label: Wellbore Reference Elevation Unit
+            description: Unit of measure for the wellbore reference elevation (e.g., ft, m).
+            ai_context:
+              synonyms:
+                - Elevation Unit
+                - UOM
+                - Unit of Measure
+                - Ref Elev UOM
+                - Measurement Unit
+          - name: wellbore_ref_elev_type
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: wellbore_ref_elev_type
+            label: Wellbore Reference Elevation Type
+            description: Type of reference elevation for the wellbore (e.g., KB, DF, GL).
+            ai_context:
+              synonyms:
+                - Elevation Reference Type
+                - Datum Type
+                - Reference Marker
+                - Elevation Basis
+                - Vertical Datum Type
+          - name: bottom_latitude
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: bottom_latitude
+            label: Bottomhole Latitude
+            description: Latitude of the wellbore bottomhole location in decimal degrees (see datum field).
+            ai_context:
+              synonyms:
+                - BH Latitude
+                - Bottom Latitude
+                - Lat at TD
+                - Bottomhole Lat
+                - Geographic Latitude
+          - name: bottom_longitude
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: bottom_longitude
+            label: Bottomhole Longitude
+            description: Longitude of the wellbore bottomhole location in decimal degrees (see datum field).
+            ai_context:
+              synonyms:
+                - BH Longitude
+                - Bottom Longitude
+                - Long at TD
+                - Bottomhole Long
+                - Geographic Longitude
+          - name: datum
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: datum
+            label: Coordinate Datum
+            description: Geodetic datum used for location coordinates (e.g., WGS84, NAD83).
+            ai_context:
+              synonyms:
+                - Geodetic Datum
+                - Spatial Datum
+                - CRS Datum
+                - Coordinate Reference
+                - Map Datum
+          - name: country_name
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: country_name
+            label: Country Name
+            description: Country in which the wellbore is located or recorded.
+            ai_context:
+              synonyms:
+                - Country
+                - Nation
+                - National Jurisdiction
+                - Country of Record
+                - Country of Operation
+          - name: well_guid
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: well_guid
+            label: Well GUID
+            description: System-generated globally unique identifier for the parent well of this wellbore.
+            ai_context:
+              synonyms:
+                - Well ID
+                - Well Key
+                - Parent Well GUID
+                - Well UUID
+                - Well Reference
+          - name: well_uwi
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: well_uwi
+            label: Well UWI
+            description: Regulatory or industry Unique Well Identifier at the well level.
+            ai_context:
+              synonyms:
+                - Well Identifier
+                - API/UWI
+                - Regulatory Well ID
+                - Well Code
+                - Well Registration
+          - name: well_ref_elev
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: well_ref_elev
+            label: Well Reference Elevation
+            description: Reference elevation for the well (e.g., KB/DF) used as vertical datum for well measurements.
+            ai_context:
+              synonyms:
+                - Well KB Elevation
+                - Well Datum Elevation
+                - Well Elevation
+                - Reference Elevation
+                - Elevation Datum
+          - name: well_ref_elev_unit
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: well_ref_elev_unit
+            label: Well Reference Elevation Unit
+            description: Unit of measure for the well reference elevation (e.g., ft, m).
+            ai_context:
+              synonyms:
+                - Elevation Unit
+                - UOM
+                - Unit of Measure
+                - Ref Elev UOM
+                - Measurement Unit
+          - name: well_ref_elev_type
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: well_ref_elev_type
+            label: Well Reference Elevation Type
+            description: Type of reference elevation for the well (e.g., KB, DF, GL).
+            ai_context:
+              synonyms:
+                - Elevation Reference Type
+                - Datum Type
+                - Reference Marker
+                - Elevation Basis
+                - Vertical Datum Type
+          - name: true_vertical_depth
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: true_vertical_depth
+            label: True Vertical Depth (TVD)
+            description: True vertical depth of the wellbore measured vertically from the reference elevation.
+            ai_context:
+              synonyms:
+                - TVD
+                - Vertical Depth
+                - True Depth
+                - Vertical True Depth
+                - Depth TVD
+          - name: true_vertical_depth_unit
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: true_vertical_depth_unit
+            label: True Vertical Depth Unit
+            description: Unit of measure for true vertical depth (e.g., ft, m).
+            ai_context:
+              synonyms:
+                - Depth Unit
+                - UOM
+                - TVD Unit
+                - Unit of Measure
+                - Measurement Unit
+          - name: total_depth
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: total_depth
+            label: Total Depth (TD)
+            description: Total drilled depth for the wellbore, typically measured depth to bottomhole.
+            ai_context:
+              synonyms:
+                - TD
+                - Measured Depth
+                - Maximum Depth
+                - Drilled Depth
+                - Final Depth
+          - name: total_depth_unit
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: total_depth_unit
+            label: Total Depth Unit
+            description: Unit of measure for total depth (e.g., ft, m).
+            ai_context:
+              synonyms:
+                - Depth Unit
+                - UOM
+                - TD Unit
+                - Unit of Measure
+                - Measurement Unit
+          - name: profile_type
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: profile_type
+            label: Profile Type
+            description: Wellbore trajectory profile classification (e.g., horizontal, vertical, deviated).
+            ai_context:
+              synonyms:
+                - Wellbore Profile
+                - Trajectory Type
+                - Bore Path Type
+                - Well Type
+                - Lateral Profile
+          - name: wellbore_count
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: wellbore_count
+            label: Wellbore Count
+            description: Number of wellbores associated with the parent well (if provided by source).
+            ai_context:
+              synonyms:
+                - Bore Count
+                - Lateral Count
+                - Number of Wellbores
+                - Count of Laterals
+                - Wellbore Quantity
+          - name: id_wellbore
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: id_wellbore
+            label: Source Wellbore ID
+            description: Wellbore identifier as provided by the source system.
+            ai_context:
+              synonyms:
+                - External Wellbore ID
+                - Wellbore Code
+                - Source Lateral ID
+                - Legacy Wellbore ID
+                - Original Wellbore ID
+          - name: id_well
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: id_well
+            label: Source Well ID
+            description: Well identifier as provided by the source system.
+            ai_context:
+              synonyms:
+                - External Well ID
+                - Well Code
+                - Source Well Identifier
+                - Legacy Well ID
+                - Original Well ID
+          - name: data_source
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: data_source
+            label: Data Source
+            description: Name of the data provider or pipeline that supplied the record.
+            ai_context:
+              synonyms:
+                - Source System
+                - Provider
+                - Ingest Source
+                - ETL Source
+                - Data Provider
+          - name: origin_source
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: origin_source
+            label: Origin Source
+            description: Original upstream source for the record, if different from the data pipeline.
+            ai_context:
+              synonyms:
+                - Originating System
+                - Upstream Source
+                - Original Provider
+                - Source of Record
+                - Origin
+          - name: development_approach
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: development_approach
+            label: Development Approach
+            description: Development methodology for the wellbore (e.g., pad drilling, unconventional).
+            ai_context:
+              synonyms:
+                - Development Type
+                - Drilling Approach
+                - Development Method
+                - Field Development
+                - Well Development Strategy
+          - name: bottom_perforation_depth
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: bottom_perforation_depth
+            label: Bottom Perforation Depth
+            description: Depth of the lowest perforation in the wellbore completion interval.
+            ai_context:
+              synonyms:
+                - Lower Perf Depth
+                - Perforation Bottom
+                - Bottom Perf
+                - Lowest Perf
+                - Completion Bottom
+          - name: top_perforation_depth
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: top_perforation_depth
+            label: Top Perforation Depth
+            description: Depth of the highest perforation in the wellbore completion interval.
+            ai_context:
+              synonyms:
+                - Upper Perf Depth
+                - Perforation Top
+                - Top Perf
+                - Highest Perf
+                - Completion Top
+          - name: plug_back_depth
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: plug_back_depth
+            label: Plug Back Depth (PBTD)
+            description: Depth to which the wellbore has been plugged back (PBTD).
+            ai_context:
+              synonyms:
+                - PBTD
+                - Plugback Depth
+                - Plug Back TD
+                - Plug Depth
+                - Abandonment Depth
+          - name: side_track_count
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: side_track_count
+            label: Sidetrack Count
+            description: Number of sidetracks associated with the wellbore.
+            ai_context:
+              synonyms:
+                - Sidetrack Number
+                - ST Count
+                - Bypass Count
+                - Re-entry Count
+                - Sidetrack Quantity
+          - name: side_track_flag
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: side_track_flag
+            label: Sidetrack Flag
+            description: Indicator showing whether the wellbore is a sidetrack.
+            ai_context:
+              synonyms:
+                - Sidetracked Indicator
+                - ST Flag
+                - Bypass Indicator
+                - Sidetrack Status
+                - Sidetrack Y/N
+          - name: source_unique_id
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: source_unique_id
+            label: Source Unique ID
+            description: Unique identifier from the source system for this record.
+            ai_context:
+              synonyms:
+                - External Unique ID
+                - Source Key
+                - Provider ID
+                - Record ID
+                - Upstream Key
+          - name: parent_unique_id
+            expression:
+              dialects:
+                - dialect: ANSI_SQL
+                  expression: parent_unique_id
+            label: Parent Unique ID
+            description: Source-system unique identifier of the parent entity related to this wellbore.
+            ai_context:
+              synonyms:
+                - Parent Key
+                - Parent External ID
+                - Related Source ID
+                - Upstream Parent ID
+                - Parent Record ID
+    relationships:
+      - name: wellbore_well_by_guid
+        from: uncon_wellbore
+        to: uncon_well
+        from_columns:
+          - well_guid
+        to_columns:
+          - well_guid
+        ai_context: >-
+          Source: declared foreign key uncon_wellbore.well_guid → uncon_well.well_guid (constraint:
+          uncon_wellbore_well_guid_fkey). Confidence: high.
+      - name: wellbore_well_by_uwi
+        from: uncon_wellbore
+        to: uncon_well
+        from_columns:
+          - well_uwi
+        to_columns:
+          - well_uwi
+        ai_context: >-
+          Inferred from shared business key naming (well_uwi) commonly used as a unique well identifier (UWI). No
+          explicit constraint provided. Confidence: medium.
+      - name: wellbore_well_by_numeric_id
+        from: uncon_wellbore
+        to: uncon_well
+        from_columns:
+          - id_well
+        to_columns:
+          - id_well
+        ai_context: >-
+          Inferred by *_id naming pattern indicating surrogate IDs referencing the same business entity (well). No
+          declared key/constraint on id_well. Confidence: medium-low.
+      - name: wellbore_well_by_parent_source_id
+        from: uncon_wellbore
+        to: uncon_well
+        from_columns:
+          - parent_unique_id
+        to_columns:
+          - source_unique_id
+        ai_context: >-
+          Inferred from ETL lineage-style fields where a child record (wellbore) stores parent_unique_id that matches
+          the parent's source_unique_id on the well. No explicit constraint. Confidence: medium.
+    metrics:
+      - name: distinct_well_count
+        label: Distinct Wells
+        description: Count of unique wells based on Well GUID.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT public.uncon_well.well_guid)
+      - name: distinct_operator_count
+        label: Distinct Operators
+        description: Number of unique operator names across wells.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT public.uncon_well.operator_name)
+      - name: distinct_field_count
+        label: Distinct Fields
+        description: Number of unique field names associated with wells.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT public.uncon_well.field_name)
+      - name: distinct_basin_count
+        label: Distinct Basins
+        description: Number of unique basins associated with wells.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT public.uncon_well.basin_name)
+      - name: average_water_depth
+        label: Average Water Depth
+        description: Average water depth at well locations (offshore wells).
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(public.uncon_well.water_depth)
+      - name: average_reference_elevation
+        label: Average Reference Elevation
+        description: Average reference elevation (e.g., KB/DF/GL) across wells.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(public.uncon_well.well_ref_elev)
+      - name: average_ground_elevation
+        label: Average Ground Elevation
+        description: Average ground surface elevation for onshore wells (where available).
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(public.uncon_well.ground_elev)
+      - name: average_mudline_elevation
+        label: Average Mudline Elevation
+        description: Average mudline (seabed) elevation for offshore wells (where available).
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(public.uncon_well.mudline_elev)
+      - name: producing_wells_count
+        label: Producing Wells
+        description: Count of wells with producing status equal to 'Producing'.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN UPPER(public.uncon_well.producing_status) = 'PRODUCING' THEN 1 ELSE 0 END)
+      - name: shut_in_wells_count
+        label: Shut-In Wells
+        description: Count of wells with producing status indicating shut-in.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: >-
+                SUM(CASE WHEN UPPER(public.uncon_well.producing_status) IN ('SHUT-IN','SHUT IN','SHUTIN') THEN 1 ELSE 0
+                END)
+      - name: offshore_wells_count
+        label: Offshore Wells
+        description: Count of wells flagged as offshore (Y).
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN UPPER(public.uncon_well.offshore) = 'Y' THEN 1 ELSE 0 END)
+      - name: onshore_wells_count
+        label: Onshore Wells
+        description: Count of wells flagged as onshore (offshore not 'Y').
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: >-
+                SUM(CASE WHEN UPPER(public.uncon_well.offshore) <> 'Y' OR public.uncon_well.offshore IS NULL THEN 1 ELSE
+                0 END)
+      - name: exploration_wells_count
+        label: Exploration Wells
+        description: Count of wells flagged as exploration wells.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN public.uncon_well.is_exploration = TRUE THEN 1 ELSE 0 END)
+      - name: xom_operated_wells_count
+        label: XOM-Operated Wells
+        description: Count of wells operated by ExxonMobil (XOM).
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN public.uncon_well.xom_operated_flag = TRUE THEN 1 ELSE 0 END)
+      - name: wells_with_first_production_count
+        label: Wells with First Production
+        description: Count of wells that have a recorded first production date.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN public.uncon_well.first_production_date IS NOT NULL THEN 1 ELSE 0 END)
+      - name: wells_spudded_count
+        label: Wells Spudded
+        description: Count of wells that have a recorded spud date.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN public.uncon_well.spud_date IS NOT NULL THEN 1 ELSE 0 END)
+      - name: wells_completed_count
+        label: Wells Completed
+        description: Count of wells that have a recorded completion date.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN public.uncon_well.completion_date IS NOT NULL THEN 1 ELSE 0 END)
+      - name: wells_plugged_abandoned_count
+        label: Wells Plugged & Abandoned
+        description: Count of wells with a recorded plugged and abandoned (P&A) date.
+        expression:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: SUM(CASE WHEN public.uncon_well.plugged_abandoned_date IS NOT NULL THEN 1 ELSE 0 END)
+      - name: count_wellbores
+        label: Wellbore Count (Distinct)
+        description: Number of distinct wellbores/laterals.
+        calculation:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT public.uncon_wellbore.wellbore_guid)
+      - name: count_wells
+        label: Well Count (Distinct)
+        description: Number of distinct parent wells represented by the wellbores.
+        calculation:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: COUNT(DISTINCT public.uncon_wellbore.well_guid)
+      - name: avg_total_depth
+        label: Average Total Depth (TD)
+        description: Average total measured depth of wellbores.
+        calculation:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(public.uncon_wellbore.total_depth)
+      - name: avg_true_vertical_depth
+        label: Average True Vertical Depth (TVD)
+        description: Average true vertical depth across wellbores.
+        calculation:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(public.uncon_wellbore.true_vertical_depth)
+      - name: avg_wellbore_reference_elevation
+        label: Average Wellbore Reference Elevation
+        description: Average reference elevation recorded at the wellbore level.
+        calculation:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(public.uncon_wellbore.wellbore_ref_elev)
+      - name: avg_well_reference_elevation
+        label: Average Well Reference Elevation
+        description: Average reference elevation recorded at the well level.
+        calculation:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(public.uncon_wellbore.well_ref_elev)
+      - name: avg_top_perforation_depth
+        label: Average Top Perforation Depth
+        description: Average depth of the top of perforation intervals.
+        calculation:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(public.uncon_wellbore.top_perforation_depth)
+      - name: avg_bottom_perforation_depth
+        label: Average Bottom Perforation Depth
+        description: Average depth of the bottom of perforation intervals.
+        calculation:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(public.uncon_wellbore.bottom_perforation_depth)
+      - name: avg_plug_back_depth
+        label: Average Plug Back Depth (PBTD)
+        description: Average plug back depth across wellbores.
+        calculation:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(public.uncon_wellbore.plug_back_depth)
+      - name: avg_sidetrack_count
+        label: Average Sidetrack Count
+        description: Average number of sidetracks per wellbore record.
+        calculation:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: AVG(public.uncon_wellbore.side_track_count)
+      - name: sidetracked_wellbore_count
+        label: Sidetracked Wellbores
+        description: Count of wellbores flagged as sidetracks.
+        calculation:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: >-
+                SUM(CASE WHEN public.uncon_wellbore.side_track_flag IN ('Y','y','1','T','t','True','true') THEN 1 ELSE 0
+                END)
+      - name: perforated_wellbore_count
+        label: Perforated Wellbores
+        description: Count of wellbores with any perforation depth recorded.
+        calculation:
+          dialects:
+            - dialect: ANSI_SQL
+              expression: >-
+                SUM(CASE WHEN public.uncon_wellbore.top_perforation_depth IS NOT NULL OR
+                public.uncon_wellbore.bottom_perforation_depth IS NOT NULL THEN 1 ELSE 0 END)
+      - name: avg_wellbores_per_well
+        expression: CAST(COUNT(DISTINCT uncon_wellbore.wellbore_guid) AS DOUBLE) / NULLIF(COUNT(DISTINCT uncon_well.well_guid), 0)
+        description: Average number of wellbores per well across the model.
+      - name: share_of_wells_with_wellbore
+        expression: CAST(COUNT(DISTINCT uncon_wellbore.well_guid) AS DOUBLE) / NULLIF(COUNT(DISTINCT uncon_well.well_guid), 0)
+        description: Proportion of wells that have at least one associated wellbore.
