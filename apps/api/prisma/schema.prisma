@@ -710,3 +710,115 @@ model LlmProvider {
   @@index([enabled])
   @@map("llm_providers")
 }
+
+// =============================================================================
+// External Data - Databricks Well Header (uncon_well_header_gold)
+// =============================================================================
+
+model UnconWell {
+  wellGuid              String    @id @map("well_guid") @db.Uuid
+  wellUwi               String?   @map("well_uwi") @db.VarChar(50)
+  wellName              String?   @map("well_name") @db.Text
+  wellType              String?   @map("well_type") @db.VarChar(50)
+  wellStatus            String?   @map("well_status") @db.VarChar(50)
+  wellRefElev           Decimal?  @map("well_ref_elev") @db.Decimal(12, 4)
+  wellRefElevUnit       String?   @map("well_ref_elev_unit") @db.VarChar(10)
+  wellRefElevType       String?   @map("well_ref_elev_type") @db.VarChar(10)
+  wellContent           String?   @map("well_content") @db.VarChar(50)
+  wellClassification    String?   @map("well_classification") @db.VarChar(50)
+  waterDepth            Decimal?  @map("water_depth") @db.Decimal(12, 4)
+  waterDepthUnit        String?   @map("water_depth_unit") @db.VarChar(10)
+  surfaceLatitude       Decimal?  @map("surface_latitude") @db.Decimal(15, 9)
+  surfaceLongitude      Decimal?  @map("surface_longitude") @db.Decimal(15, 9)
+  spudDate              DateTime? @map("spud_date") @db.Date
+  rigReleaseDate        DateTime? @map("rig_release_date") @db.Date
+  producingStatus       String?   @map("producing_status") @db.VarChar(50)
+  latestProducingDate   DateTime? @map("latest_producing_date") @db.Timestamptz
+  completionDate        DateTime? @map("completion_date") @db.Date
+  politicalProvince     String?   @map("political_province") @db.VarChar(100)
+  pluggedAbandonedDate  DateTime? @map("plugged_abandoned_date") @db.Date
+  offshore              String?   @map("offshore") @db.VarChar(5)
+  operatorName          String?   @map("operator_name") @db.Text
+  mudlineElev           Decimal?  @map("mudline_elev") @db.Decimal(12, 4)
+  mudlineElevUnit       String?   @map("mudline_elev_unit") @db.VarChar(10)
+  idWell                String?   @map("id_well") @db.Text
+  groundElev            Decimal?  @map("ground_elev") @db.Decimal(12, 4)
+  groundElevUnit        String?   @map("ground_elev_unit") @db.VarChar(10)
+  firstProductionDate   DateTime? @map("first_production_date") @db.Date
+  fieldName             String?   @map("field_name") @db.VarChar(100)
+  datum                 String?   @map("datum") @db.Text
+  countryName           String?   @map("country_name") @db.VarChar(100)
+  countyName            String?   @map("county_name") @db.VarChar(100)
+  xomOperatedFlag       Boolean?  @map("xom_operated_flag")
+  isExploration         Boolean?  @map("is_exploration")
+  dataSource            String?   @map("data_source") @db.Text
+  originSource          String?   @map("origin_source") @db.VarChar(50)
+  basinName             String?   @map("basin_name") @db.VarChar(200)
+  surfaceXCoordinate    Decimal?  @map("surface_x_coordinate") @db.Decimal(15, 9)
+  surfaceYCoordinate    Decimal?  @map("surface_y_coordinate") @db.Decimal(15, 9)
+  surfaceLatitudeDms    String?   @map("surface_latitude_dms") @db.VarChar(50)
+  surfaceLongitudeDms   String?   @map("surface_longitude_dms") @db.VarChar(50)
+  surfaceLegalLocation  String?   @map("surface_legal_location") @db.Text
+  geologicArea          String?   @map("geologic_area") @db.VarChar(200)
+  wellPadName           String?   @map("well_pad_name") @db.VarChar(200)
+  developmentApproach   String?   @map("development_approach") @db.VarChar(50)
+  sourceUniqueId        String?   @map("source_unique_id") @db.VarChar(50)
+
+  // Relations
+  wellbores UnconWellbore[]
+
+  @@index([wellUwi])
+  @@index([wellName])
+  @@index([wellStatus])
+  @@index([basinName])
+  @@index([countryName])
+  @@index([operatorName])
+  @@index([fieldName])
+  @@map("uncon_well")
+}
+
+model UnconWellbore {
+  wellboreGuid            String    @id @map("wellbore_guid") @db.Uuid
+  wellboreUwi             String?   @map("wellbore_uwi") @db.VarChar(50)
+  wellboreName            String?   @map("wellbore_name") @db.VarChar(200)
+  wellboreRefElev         Decimal?  @map("wellbore_ref_elev") @db.Decimal(12, 4)
+  wellboreRefElevUnit     String?   @map("wellbore_ref_elev_unit") @db.VarChar(10)
+  wellboreRefElevType     String?   @map("wellbore_ref_elev_type") @db.VarChar(10)
+  bottomLatitude          Decimal?  @map("bottom_latitude") @db.Decimal(15, 9)
+  bottomLongitude         Decimal?  @map("bottom_longitude") @db.Decimal(15, 9)
+  datum                   String?   @map("datum") @db.Text
+  countryName             String?   @map("country_name") @db.VarChar(100)
+  wellGuid                String?   @map("well_guid") @db.Uuid
+  wellUwi                 String?   @map("well_uwi") @db.VarChar(50)
+  wellRefElev             Decimal?  @map("well_ref_elev") @db.Decimal(12, 4)
+  wellRefElevUnit         String?   @map("well_ref_elev_unit") @db.VarChar(10)
+  wellRefElevType         String?   @map("well_ref_elev_type") @db.VarChar(10)
+  trueVerticalDepth       Decimal?  @map("true_vertical_depth") @db.Decimal(12, 4)
+  trueVerticalDepthUnit   String?   @map("true_vertical_depth_unit") @db.VarChar(10)
+  totalDepth              Decimal?  @map("total_depth") @db.Decimal(12, 4)
+  totalDepthUnit          String?   @map("total_depth_unit") @db.VarChar(10)
+  profileType             String?   @map("profile_type") @db.VarChar(50)
+  wellboreCount           Decimal?  @map("wellbore_count") @db.Decimal(10, 5)
+  idWellbore              String?   @map("id_wellbore") @db.Text
+  idWell                  String?   @map("id_well") @db.Text
+  dataSource              String?   @map("data_source") @db.Text
+  originSource            String?   @map("origin_source") @db.VarChar(50)
+  developmentApproach     String?   @map("development_approach") @db.VarChar(50)
+  bottomPerforationDepth  Decimal?  @map("bottom_perforation_depth") @db.Decimal(12, 4)
+  topPerforationDepth     Decimal?  @map("top_perforation_depth") @db.Decimal(12, 4)
+  plugBackDepth           Decimal?  @map("plug_back_depth") @db.Decimal(12, 4)
+  sideTrackCount          Decimal?  @map("side_track_count") @db.Decimal(10, 5)
+  sideTrackFlag           String?   @map("side_track_flag") @db.VarChar(5)
+  sourceUniqueId          String?   @map("source_unique_id") @db.VarChar(50)
+  parentUniqueId          String?   @map("parent_unique_id") @db.VarChar(50)
+
+  // Relations
+  well UnconWell? @relation(fields: [wellGuid], references: [wellGuid], onDelete: SetNull)
+
+  @@index([wellboreUwi])
+  @@index([wellGuid])
+  @@index([wellUwi])
+  @@index([profileType])
+  @@index([countryName])
+  @@map("uncon_wellbore")
+}
